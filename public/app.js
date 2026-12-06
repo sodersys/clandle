@@ -68,6 +68,7 @@ let tick;
 function render(html, animate, dir = 0) {
   clearInterval(tick);
   view.style.setProperty("--dir", dir);
+  view.dataset.mode = mode;
   view.innerHTML = html;
   view.classList.remove("enter");
   if (animate) {
