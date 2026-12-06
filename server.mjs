@@ -120,8 +120,11 @@ async function download(url, file) {
 
 const chunks = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
 
+const askedLogos = new Set(); // group IDs whose icon was requested since startup
+
 async function refreshAssets() {
   const ids = [...new Set(Object.values(groupIds).filter(Boolean))];
+  for (const id of ids) askedLogos.add(String(id));
   for (const chunk of chunks(ids, 50)) {
     const d = await getJson(
       `https://thumbnails.roblox.com/v1/groups/icons?groupIds=${chunk.join(",")}&size=150x150&format=Png&isCircular=false`
@@ -167,12 +170,16 @@ async function refreshAssets() {
   console.log(`assets refreshed (${haveLogo.size} logos, ${haveThumb.size} thumbnails)`);
 }
 
+// A group ID edited in groups.json shouldn't wait for the next scheduled refresh.
+const idsChanged = () => Object.entries(groupIds).some(([clan, id]) => id && counts.groups[clan]?.id !== id);
+const logosMissing = () => Object.values(groupIds).some((id) => id && !haveLogo.has(String(id)) && !askedLogos.has(String(id)));
+
 async function refreshLoop() {
   while (true) {
-    if (Date.now() - counts.updated > REFRESH_MS) {
+    if (Date.now() - counts.updated > REFRESH_MS || idsChanged()) {
       await refreshCounts().catch((e) => console.error("refresh failed", e));
     }
-    if (Date.now() - assets.updated > ASSET_REFRESH_MS) {
+    if (Date.now() - assets.updated > ASSET_REFRESH_MS || logosMissing()) {
       await refreshAssets().catch((e) => console.error("asset refresh failed", e));
     }
     await sleep(15 * 60 * 1000);
