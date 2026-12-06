@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { todayKey, votePuzzle, playableBases } from "./public/shared.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
-const PORT = +process.env.PORT || 3000;
+const PORT = +process.env.PORT || 8030;
 const DATA_DIR = process.env.DATA_DIR || join(root, "state");
 const PUBLIC = join(root, "public");
 const REFRESH_MS = 6 * 3600 * 1000;
@@ -59,21 +59,23 @@ async function fetchGroup(id) {
   throw new Error("rate limited");
 }
 
+// Saves after every group so a slow, rate-limited run still serves what it has.
 async function refreshCounts() {
-  const groups = { ...counts.groups };
+  const seen = {};
   for (const [clan, id] of Object.entries(groupIds)) {
     if (!id) continue;
     try {
-      const g = await fetchGroup(id);
-      groups[clan] = { id, members: g.memberCount };
+      seen[id] ??= (await fetchGroup(id)).memberCount;
+      counts.groups[clan] = { id, members: seen[id] };
+      writeJson(countsPath, counts);
     } catch (e) {
       console.warn(`count refresh failed for ${clan}: ${e.message}`);
     }
     await sleep(1500);
   }
-  counts = { updated: Date.now(), groups };
+  counts.updated = Date.now();
   writeJson(countsPath, counts);
-  console.log(`member counts refreshed (${Object.keys(groups).length} clans)`);
+  console.log(`member counts refreshed (${Object.keys(counts.groups).length} clans)`);
 }
 
 async function refreshLoop() {
@@ -166,6 +168,8 @@ const hashed = (s) => createHash("sha256").update(salt + s).digest("hex").slice(
 async function handle(req, res) {
   const url = new URL(req.url, "http://x");
   const path = url.pathname;
+
+  if (path === "/healthz") return send(res, 200, { ok: true });
 
   if (path === "/api/data" && req.method === "GET") {
     return send(res, 200, { bases, clans: clanData() });
