@@ -49,6 +49,24 @@ export function parseRatio(text) {
   return { label: `${att / g}:${def / g}`, value: def / att };
 }
 
+// Simplified ratio choices (atk:def). Every base snaps to the nearest one.
+export const RATIOS = [
+  { label: "1:1", value: 1 },
+  { label: "3:4", value: 4 / 3 },
+  { label: "2:3", value: 1.5 },
+  { label: "1:2", value: 2 },
+];
+
+export function ratioBucket(text) {
+  const r = parseRatio(text);
+  if (!r) return null;
+  let best = RATIOS[0];
+  for (const b of RATIOS) {
+    if (Math.abs(Math.log(r.value / b.value)) < Math.abs(Math.log(r.value / best.value))) best = b;
+  }
+  return best;
+}
+
 // Bases usable in the games: known ratio and a known type.
 export function playableBases(bases) {
   return bases
