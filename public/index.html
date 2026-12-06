@@ -5,20 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Clandle</title>
   <meta name="description" content="Daily Roblox clanning guessing game.">
+  <meta name="theme-color" content="#0a0c11">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header>
-    <h1>Clandle <span id="day"></span></h1>
+    <h1 class="logo">Clandle</h1>
+    <div class="daytag" id="day"></div>
     <nav>
-      <button data-mode="members" class="active">Members</button>
+      <div class="indicator"></div>
+      <button data-mode="members">Members</button>
       <button data-mode="bases">Bases</button>
       <button data-mode="vote">Vote</button>
     </nav>
   </header>
-  <main id="view"><p class="muted">Loading…</p></main>
-  <footer class="muted">Resets daily at 00:00 UTC.</footer>
+  <main id="view"></main>
+  <footer>New puzzles daily at 00:00 UTC</footer>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
