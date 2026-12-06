@@ -2,7 +2,7 @@
 // No dependencies. State lives in DATA_DIR (mount a volume there).
 
 import { createServer } from "node:http";
-import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync, readdirSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createHash, randomBytes } from "node:crypto";
 import { dirname, join, normalize, extname } from "node:path";
@@ -14,12 +14,18 @@ const PORT = +process.env.PORT || 8030;
 const DATA_DIR = process.env.DATA_DIR || join(root, "state");
 const PUBLIC = join(root, "public");
 const REFRESH_MS = 6 * 3600 * 1000;
+const ASSET_REFRESH_MS = 7 * 24 * 3600 * 1000;
 const MAX_VOTES_PER_IP = 5;
 
 mkdirSync(DATA_DIR, { recursive: true });
 const countsPath = join(DATA_DIR, "counts.json");
 const votesPath = join(DATA_DIR, "votes.json");
 const saltPath = join(DATA_DIR, "salt");
+const assetsPath = join(DATA_DIR, "assets.json");
+const logosDir = join(DATA_DIR, "logos");
+const thumbsDir = join(DATA_DIR, "thumbs");
+mkdirSync(logosDir, { recursive: true });
+mkdirSync(thumbsDir, { recursive: true });
 
 const readJson = (p, fallback) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : fallback);
 function writeJson(p, value) {
@@ -37,8 +43,8 @@ function loadBases() {
   for (const raw of readFileSync(join(root, "data/bases.txt"), "utf8").split("\n")) {
     const line = raw.trim();
     if (!line || line.startsWith("#")) continue;
-    const [cls, clan, base, ratio = "", type = ""] = line.split("|").map((s) => s.trim());
-    if (clan && base) bases.push({ cls, clan, base, ratio, type });
+    const [cls, clan, base, ratio = "", type = "", place = ""] = line.split("|").map((s) => s.trim());
+    if (clan && base) bases.push({ cls, clan, base, ratio, type, place });
   }
   return playableBases(bases).map(({ r, ...b }) => b);
 }
@@ -49,15 +55,16 @@ let counts = readJson(countsPath, { updated: 0, groups: {} });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function fetchGroup(id) {
+async function getJson(url) {
   for (let i = 0; i < 5; i++) {
-    const res = await fetch(`https://groups.roblox.com/v1/groups/${id}`);
+    const res = await fetch(url);
     if (res.ok) return res.json();
     if (res.status !== 429 && res.status < 500) throw new Error(`HTTP ${res.status}`);
     await sleep(5000 * (i + 1));
   }
   throw new Error("rate limited");
 }
+const fetchGroup = (id) => getJson(`https://groups.roblox.com/v1/groups/${id}`);
 
 // Saves after every group so a slow, rate-limited run still serves what it has.
 async function refreshCounts() {
@@ -78,13 +85,98 @@ async function refreshCounts() {
   console.log(`member counts refreshed (${Object.keys(counts.groups).length} clans)`);
 }
 
+// ---------- logos + base thumbnails ----------
+
+let assets = readJson(assetsPath, { updated: 0, universes: {} });
+const listIds = (dir) => new Set(readdirSync(dir).filter((f) => !f.endsWith(".tmp")).map((f) => f.split(".")[0]));
+const haveLogo = listIds(logosDir);
+const haveThumb = listIds(thumbsDir);
+
+// A game used by several bases is a hub (e.g. a battle network), not the base itself.
+const placeUses = {};
+for (const b of bases) if (b.place) placeUses[b.place] = (placeUses[b.place] || 0) + 1;
+const ownPlaces = Object.keys(placeUses).filter((p) => placeUses[p] === 1);
+
+async function download(url, file) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  writeFileSync(file + ".tmp", Buffer.from(await res.arrayBuffer()));
+  renameSync(file + ".tmp", file);
+}
+
+const chunks = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
+
+async function refreshAssets() {
+  const ids = [...new Set(Object.values(groupIds).filter(Boolean))];
+  for (const chunk of chunks(ids, 50)) {
+    const d = await getJson(
+      `https://thumbnails.roblox.com/v1/groups/icons?groupIds=${chunk.join(",")}&size=150x150&format=Png&isCircular=false`
+    ).catch(() => null);
+    for (const t of d?.data || []) {
+      if (t.state !== "Completed" || !t.imageUrl) continue;
+      await download(t.imageUrl, join(logosDir, `${t.targetId}.png`)).then(
+        () => haveLogo.add(String(t.targetId)),
+        (e) => console.warn(`logo ${t.targetId}: ${e.message}`)
+      );
+    }
+    await sleep(1000);
+  }
+
+  for (const pid of ownPlaces) {
+    if (pid in assets.universes) continue;
+    const u = await getJson(`https://apis.roblox.com/universes/v1/places/${pid}/universe`).catch(() => null);
+    assets.universes[pid] = u?.universeId ?? null;
+    writeJson(assetsPath, assets);
+    await sleep(1000);
+  }
+
+  const byUniverse = {};
+  for (const pid of ownPlaces) if (assets.universes[pid]) byUniverse[assets.universes[pid]] = pid;
+  for (const chunk of chunks(Object.keys(byUniverse), 25)) {
+    const d = await getJson(
+      `https://thumbnails.roblox.com/v1/games/multiget/thumbnails?universeIds=${chunk.join(",")}&countPerUniverse=1&defaults=false&size=768x432&format=Webp&isCircular=false`
+    ).catch(() => null);
+    for (const item of d?.data || []) {
+      const t = item.thumbnails?.[0];
+      const pid = byUniverse[item.universeId];
+      if (!pid || t?.state !== "Completed" || !t.imageUrl) continue;
+      await download(t.imageUrl, join(thumbsDir, `${pid}.webp`)).then(
+        () => haveThumb.add(pid),
+        (e) => console.warn(`thumb ${pid}: ${e.message}`)
+      );
+    }
+    await sleep(1000);
+  }
+
+  assets.updated = Date.now();
+  writeJson(assetsPath, assets);
+  console.log(`assets refreshed (${haveLogo.size} logos, ${haveThumb.size} thumbnails)`);
+}
+
 async function refreshLoop() {
   while (true) {
     if (Date.now() - counts.updated > REFRESH_MS) {
       await refreshCounts().catch((e) => console.error("refresh failed", e));
     }
+    if (Date.now() - assets.updated > ASSET_REFRESH_MS) {
+      await refreshAssets().catch((e) => console.error("asset refresh failed", e));
+    }
     await sleep(15 * 60 * 1000);
   }
+}
+
+function publicBases() {
+  return bases.map(({ place, ...b }) => ({
+    ...b,
+    place: place || null,
+    thumb: placeUses[place] === 1 && haveThumb.has(place),
+  }));
+}
+
+function logoMap() {
+  const out = {};
+  for (const [clan, id] of Object.entries(groupIds)) if (id && haveLogo.has(String(id))) out[clan] = id;
+  return out;
 }
 
 function clanData() {
@@ -138,6 +230,8 @@ const MIME = {
   ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml",
   ".png": "image/png",
+  ".webp": "image/webp",
+  ".woff2": "font/woff2",
   ".ico": "image/x-icon",
 };
 
@@ -172,7 +266,20 @@ async function handle(req, res) {
   if (path === "/healthz") return send(res, 200, { ok: true });
 
   if (path === "/api/data" && req.method === "GET") {
-    return send(res, 200, { bases, clans: clanData() });
+    return send(res, 200, { bases: publicBases(), clans: clanData(), logos: logoMap() });
+  }
+
+  const asset = /^\/(logos|thumbs)\/(\d+)\.(png|webp)$/.exec(path);
+  if (asset) {
+    const [, kind, id, ext] = asset;
+    if ((kind === "logos") !== (ext === "png")) return send(res, 404, "Not found.", "text/plain");
+    try {
+      const body = await readFile(join(kind === "logos" ? logosDir : thumbsDir, `${id}.${ext}`));
+      res.writeHead(200, { "Content-Type": MIME[`.${ext}`], "Cache-Control": "public, max-age=86400" });
+      return res.end(body);
+    } catch {
+      return send(res, 404, "Not found.", "text/plain");
+    }
   }
 
   if (path === "/api/vote") {
@@ -212,7 +319,12 @@ async function handle(req, res) {
   if (!file.startsWith(PUBLIC)) return send(res, 404, "Not found.", "text/plain");
   try {
     const data = await readFile(file);
-    send(res, 200, data, MIME[extname(file)] || "application/octet-stream");
+    const type = MIME[extname(file)] || "application/octet-stream";
+    if (extname(file) === ".woff2") {
+      res.writeHead(200, { "Content-Type": type, "Cache-Control": "public, max-age=31536000, immutable" });
+      return res.end(data);
+    }
+    send(res, 200, data, type);
   } catch {
     send(res, 404, "Not found.", "text/plain");
   }
