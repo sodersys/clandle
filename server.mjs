@@ -304,6 +304,27 @@ const MIME = {
   ".ico": "image/x-icon",
 };
 
+// Sent on every response. Inline style attributes are used (blur, thumbnails),
+// so style-src allows them; scripts must come from our own files.
+const SECURITY_HEADERS = {
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; " +
+    "object-src 'none'; base-uri 'self'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+};
+
+// Cloudflare reports the visitor's scheme in cf-visitor; the tunnel itself is plain HTTP.
+function isPlainHttp(req) {
+  try {
+    return JSON.parse(req.headers["cf-visitor"] || "{}").scheme === "http";
+  } catch {
+    return false;
+  }
+}
+
 function send(res, status, body, type = "application/json") {
   res.writeHead(status, {
     "Content-Type": type,
@@ -434,11 +455,16 @@ async function handle(req, res) {
   }
 }
 
-createServer((req, res) =>
-  handle(req, res).catch((e) => {
+createServer((req, res) => {
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.setHeader(k, v);
+  if (isPlainHttp(req) && req.headers.host) {
+    res.writeHead(301, { Location: `https://${req.headers.host}${req.url}` });
+    return res.end();
+  }
+  return handle(req, res).catch((e) => {
     console.error(e);
     if (!res.headersSent) send(res, 500, { error: "Something went wrong." });
-  })
-).listen(PORT, () => console.log(`clandle on :${PORT}`));
+  });
+}).listen(PORT, () => console.log(`clandle on :${PORT}`));
 
 refreshLoop();
