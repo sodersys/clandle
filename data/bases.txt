@@ -1,283 +1,283 @@
 # Source of truth for the base game. One base per line:
-# CLASS | CLAN | BASE | RATIO | TYPE
-# Lines starting with # are ignored. Run `node scripts/build-data.mjs` after editing.
-A|The Vaktovian Empire|Hydraulic Core|1:1|Fairzone
-A|The Vaktovian Empire|Khage Dam|1:1|Fairzone
-A|The Vaktovian Empire|Trenches of Varcia|1:1|Fairzone
-A|The Vaktovian Empire|VAK Pitgrounds|1:1|Fairzone
-A|The Vaktovian Empire|Artorias Oil Rig|1:1|Fairzone
-A|The Vaktovian Empire|Steppes of Varcia|1:1|Fairzone
-A|The Vaktovian Empire|Pantheon Metro|1:1|Fairzone
-A|The Vaktovian Empire|Pantheon Metro II|1:1|Fairzone
-A|The Vaktovian Empire|Stormridge|10v11|Fairzone
-A|The Vaktovian Empire|Genesis Research Array|12v12|Fairzone
-A|The Vaktovian Empire|VAK Soccer|1:1|Fairzone
-A|The Vaktovian Empire|Valia Central Station|1:1|Fairzone
-A|The Vaktovian Empire|Swampy Moon Outpost|10v15|Base
-A|The Vaktovian Empire|Eular Station|10v15|Base
-A|The Vaktovian Empire|Docks Fairzone|12v12|Fairzone
-A|The Vaktovian Empire|Azukan Mines 2|10v10|Fairzone
-A|The Vaktovian Empire|Blacksite Xero||Base
-A|The Vaktovian Empire|Winter Varcia|15v15|Fairzone
-A|The Vaktovian Empire|Port Maersk|10v15 or 10v20|Base
-A|The Robloxian Army|Stadium Legatus|1:1 (8v8-15v15)|Fairzone
-A|The Robloxian Army|Scorched Eden|8v8 - 10v10|Fairzone
-A|The Robloxian Army|Castle Beaumont|12v12-15v15|Fairzone
-A|The Robloxian Army|City of Anuragrad|1:1 (20v20)|Fairzone
-A|The Robloxian Army|Fort Rana|6-7/v12|Base
-A|The Robloxian Army|Outpost Frostbyte|8v12 or 10v15|Base
-A|Sol Imperialis|Pythos|5v5|Fairzone
-A|Sol Imperialis|Karrik Point|8v8|Fairzone
-A|Sol Imperialis|Forest World Kadaku|10v10|Fairzone
-A|Sol Imperialis|Tundras of Calderis|12v18|Base
-A|Sol Imperialis|Hydrofactorum|8v8 - 12v12|Fairzone
-A|Sol Imperialis|Shield World Valos|9v12|Base
-A|Sol Imperialis|Bastion of Olethros|10v15|Base
-A|Sol Imperialis|Dunes of Jericho|8v16|Base
-A|Sol Imperialis|Ordana Foundry|12v12|Fairzone
-A|Snow Core|Snowtown||Fairzone
-A|Snow Core|Wave Breaker|8v8+|Fairzone
-A|Snow Core|Fort Snow 2|8v8 - 15v15|Fairzone
-A|Snow Core|Blizzard Outfall|1:1|Fairzone
-A|Snow Core|Krios Beach|10v10|Fairzone
-A|Snow Core|Polaris Financial Plaza|6v8|Base
-A|Snow Core|Atlantis 2|8v12|Base
-A|Snow Core|Glacian Factory|10v10-15v15|Fairzone
-A|Snow Core|Echo Installation|12v12|Fairzone
-A|Snow Core|Aurora's Dam|10v15|Base
-A|Outlaw Posse|Tafe's Pass|10v10|Fairzone
-A|Outlaw Posse|The Pit|12v12|Fairzone
-A|Outlaw Posse|Barnyard|8v8|Fairzone
-A|Outlaw Posse|Sandy Moon Outpost|10v15|Base
-A|Outlaw Posse|Dustbowl|8v12|Base
-A|Myth Reserve Forces|Wetwork Rig|2:3|Base
-A|Myth Reserve Forces|Verstan Museum|5v5|Fairzone
-A|Myth Reserve Forces|Bunker|1:1|Fairzone
-A|Myth Reserve Forces|Sanatorium|1:1 (8v8)|Fairzone
-A|Myth Reserve Forces|Circus|1:1, 8v8 min|Fairzone
-A|Myth Reserve Forces|Bond Casino|2:3|Base
-A|Myth Reserve Forces|Undead Estate|2:3 (6v10)|Base
-A|Myth Reserve Forces|Wick Nightclub|1:1 (8v8)|Fairzone
-A|Myth Reserve Forces|City of Ersaiv|2:3|Base
-A|The Imperial Insurgence|Bombardment of Aerys|50v50|Fairzone
-A|The Imperial Insurgence|Stadium|1:1|Fairzone
-A|The Imperial Insurgence|SURGE Pitgrounds|1:1|Fairzone
-A|The Imperial Insurgence|Crown of Polaris|1:1 (6v6-8v8)|Fairzone
-A|The Imperial Insurgence|Depot|1:1|Fairzone
-A|The Imperial Insurgence|Argonne II|9v13|Base
-A|The Imperial Insurgence|Carrier|12v12-18v18|Fairzone
-A|The Imperial Insurgence|Mensaav Laboratory|1:1|Fairzone
-A|The Imperial Insurgence|Obsidius Skyline|1:1 (10v10)|Fairzone
-A|The Imperial Insurgence|Warehouse|12v12|Fairzone
-A|The Imperial Insurgence|Quantum Reach|10v15|Base
-A|The Imperial Insurgence|Malora District|2:3|Base
-A|The Imperial Insurgence|Armageddon Shipyard|10v15|Base
-A|The Imperial Insurgence|Korriban Orbital Station|10v15|Base
-A|The Imperial Insurgence|Bastion of Vesria|10v15|Base
-A|Republic of Aerius|Hawk's Nest|10v13|Base
-A|Republic of Aerius|Sopron Southern Dam|6v6|Fairzone
-A|Republic of Aerius|Skydock|8:8|Fairzone
-A|Republic of Aerius|Installation Anchorage|7v14|Base
-A|Republic of Aerius|Pitgrounds Sparsite|1:1|Fairzone
-A|Republic of Aerius|Vesper Refinery|1:1 (12v12)|Fairzone
-A|Republic of Aerius|Serpent's Rush|10v12|Base
-A|Republic of Aerius|Blackwater Canal|12:12|Fairzone
-A|Republic of Aerius|Serao Industrial Headquarters|8v12 / 10v15|Base
-A|Hope's Retribution|Trials|1:1|Fairzone
-A|Hope's Retribution|Statis|8v8-10v10|Fairzone
-A|Hope's Retribution|Convergence|1:1|Fairzone
-A|Hope's Retribution|Devil's Respite|1:1|Fairzone
-A|Hope's Retribution|Wretched Eye|1:1|Fairzone
-A|Hope's Retribution|Iron Tomb|1:1|Fairzone
-A|Hope's Retribution|Desolate Crypt|10v15|Base
-A|United Clan of Roblox|Fort Tower Obby|5+|Obby
-A|United Clan of Roblox|Paintgrounds|6v6-8v8|Fairzone
-A|United Clan of Roblox|Caruba Island|6v6-8v8|Fairzone
-A|United Clan of Roblox|Horizon|8v10|Base
-A|United Clan of Roblox|Carina Estate|8v8|Fairzone
-A|United Clan of Roblox|Oriion|8v8|Base
-A|United Clan of Roblox|Gemiini Strike|10v12|Base
-A|United Clan of Roblox|Hydro|8v15|Base
-B|Aliit Varad|Lumea Station|10v15|Base
-B|Apollo Directive|Shipment Fallout|1:1 (3v3-6v6)|Fairzone
-B|Apollo Directive|Sunset Villa|1:1 (8v8-10v10)|Fairzone
-B|Apollo Directive|Cethedral Courtyard|1:1 (8v8-12v12)|Fairzone
-B|Apollo Directive|Fuelpoint|1:1 (5v5-8v8)|Fairzone
-B|Apollo Directive|Frozen Stronghold|8v12 - 10v15 - 12v18|Base
-B|Apollo Directive|Apollo Harbor|1:1 (4v4-6v6)|Fairzone
-B|Dominion of Apollo|Apollo Warehouse|1:1 (8v8-12v12)|Fairzone
-B|Dominion of Apollo|Apollo Town|1:1 (4v4-6v6)|Fairzone
-B|Dominion of Apollo|Apollo Oil Yard|4v4-6v6|Fairzone
-B|Dominion of Apollo|The Estate|1:1 (8v8-12v12)|Fairzone
-B|Dominion of Apollo|Apollo Express Station|1:1 (8v8-12v12)|Fairzone
-B|Dominion of Apollo|Apollo Frostmine|2:3 (8v12-10v15)|Base
-B|GLORY|Canyon Fairzone|8v8-12v12|Fairzone
-B|GLORY|Land of Amethyst|10v15|Base
-B|GLORY|Dunes of Amethyst|10v15|Base
-B|GLORY|Caladan Square||Fairzone
-B|Grand Union of Frostaria|Fort Revictus||Base
-B|Grand Union of Frostaria|Celeste 2|Open Numbers|Base
-B|Grand Union of Frostaria|Fairzone Aequum|1:1 (8v8+)|Fairzone
-B|Ruthless|Karika Ruins|1:1 (8v8 - 12v12)|Fairzone
-B|Ruthless|Siege of Cadia|2:3 (8v12-10v15)|Base
-B|Ruthless|Bastion of Amethal||Base
-B|USSF|The Dome|1:1|Fairzone
-B|3rd Noob Division|Centurion Shoreline|1:1|Fairzone
-B|3rd Noob Division|Lunar Valley|1:1|Fairzone
-B|3rd Noob Division|Noobic Sea|1:1|Fairzone
-B|3rd Noob Division|Sagittarius Hydroelectric Dam|1:1|Fairzone
-B|TCAR|Anchorhead|1:1|Fairzone
-B|TCAR|Altera Stronghold IMC|10v15|Base
-B|TCAR|Mimban Lunar Outpost|1:1|Fairzone
-B|Trinity Collective|Mount Magnus|8v8|Fairzone
-B|Trinity Collective|Riptide Refinery|12v12|Fairzone
-B|The Forged|Dunwich Depths|5v5|Fairzone
-B|Kingdom of Liones|Liones Dungeon|12v12|Fairzone
-B|Kingdom of Liones|Outpost Trinary|10v15|Base
-B|Imperium of Vultar|Nova Station|6v6-8v8|Fairzone
-B|Imperium of Vultar|Overwatch|12v12|Fairzone
-B|Imperium of Vultar|Mataro Fortress District|10v14|Base
-B|Imperium of Vultar|Surrex Assembly|10v10-12v12|Fairzone
-B|Imperium of Vultar|Onyx Citadel|10v10-12v12|Fairzone
-B|Kronian Dynasty|Altera Stronghold KD|8v12/10v15|Base
-B|Imperium of Arcadia|Outpost Xairos|6v6-8v8|Fairzone
-B|VOID|Tower of Champions|6v6|Fairzone
-B|VOID|8th Chamber II|8v13|Base
-B|VOID|Shibboleth Den|6v6-10v10|Fairzone
-B|VOID|Stromson Forest|6v6-8v8|Fairzone
-B|Blackwater|Point Blackout|5v5-8v8|Fairzone
-B|Blackwater|Shadow Gate|10v10-12v12|Fairzone
-B|Titan Shield|Blackwater|6v6|Fairzone
-B|Titan Shield|Arc Repository|10v10|Fairzone
-B|Terran Contingency|Vision Relay Station|6v6-8v8|Fairzone
-B|Venice|The Crucible|8v8-10v10|Fairzone
-B|Monarch's Crucible|Cadios Station|7v7-8v8|Fairzone
-B|Horizon Military|Lothal|10v10-12v12|Fairzone
-B|Horizon Military|Gibraltar|6v6-8v8|Fairzone
-B|Hexis Arbitrarium|Zuldazar City|8v8|Fairzone
-C|Synergy|Outpost Strago|1:1|Swords
-C|The Robloxian Army|Gensou Sanctuary|6v6 - 10v10|Swords
-C|BEAR|Winter Residence|8v11|Swords
-C|Serendipity|Sanctum|1:1|Swords
-C|Snow Core|Protostar|1:1|Swords
-C|The Imperial Insurgence|Ferrum Forgeworks|1:1|Swords
-C|The Imperial Insurgence|Daeron's Wall|2:3|Swords
-C|Skilled Force|Grand Ulzaar|1:1|Swords
-C|Skilled Force|Castle Exodus|1:1|Swords
-C|Skilled Force|Grand Bazaar|1:1|Swords
-C|Draughtbanes|Warhounds Coliseum|1:1|Swords
-C|The Noble Sabers|Solitude|1:1|Swords
-C|Aquadore|Beachfront|1:1|Swords
-C|Aquadore|Isle|1:1|Swords
-C|Aquadore|Cove|1:1|Swords
-C|Aquadore|Lunara|1:1|Swords
-C|Irregulars|Prison of Irregularity|1:1|Swords
-C|Dragonborn|Draconic Ruins|1:1|Swords
-C|Dragonborn|Mythical Skies|1:1|Swords
-C|Dragonborn|Dragon's Nest|1:1|Swords
-C|Dragonborn|Snowfall|1:1|Swords
-C|Infinity|Battlezone Valhalla|1:1|Swords
-C|Lezern|Castle Grounds|1:1|Swords
-C|Br|Tilted Towers|1:1|Swords
-C|nV|Rayleigh's Mine|1:1|Swords
-C|Vextuis Supremacy|Sango Isshin|1:1|Swords
-C|Frost Clan|Artemis' Citadel|2:3|Base
-C|Frost Clan|Fort Fang II||
-C|Frost Clan|Fort Wolf III|Open Numbers|Swords
-C|Frost Clan|Wolves Borough|Max Ratios (Up to 50)|Swords
-C|Frost Clan|Arvakr Straight||Sword & Bow
-C|Frost Clan|Port Muninn||Swords
-C|Noble Blade|SFOTH||Swords
-C|Prime Legion|Turf Wars||Swords
-C|Prime Legion|Yamuri Takui||Swords
-C|FEAR|Outpost Blanc|8v8-20v20|Swords
-C|Dragonborn|Citadel|1:1 12v12+|Swords
-C|Kingdom of Robloxia|Far Far Away|Open Numbers|Swords
-C|Cevaxius|Cexovus Fairzone|1:1 (6v6)|Swords
-C|Cevaxius|The Stadium|1:1|Swords
-C|Demolition Dynasty|Dawncrest|1:1|Swords
-C|Cevaxius|The Sanctum|1:1|Swords
-C|Cevaxius|Frontier Outpost|1:1, capped at 15v15|Swords
-C|Cevaxius|Odysseus|1:1, 11v11|Swords
-C|Roblox Bloxxers United|Marshland Madness||Swords
-C|TNI:V|Meraki Battleground|1:1, 6v6+|Swords
-C|Fortified Redemption|Fairzone Avanta|1:1, 5+|Swords
-C|Fire Clan|Ashen Citadel|1:1, 8+|Swords
-C|Fire Clan|Fort Iya|1:1, 9+|Swords
-C|The Ascendit Lux|Spire|1:1, 8+|Swords
-C|ASTRA|Starhaven||Swords
-C|ASTRA|Vortex||Swords
-C|ASTRA|Neptune||Swords
-C|Tridant Order|The Overpass|1:1, 10+|Swords
-C|The Night Revenants|Wreckage Pit|6v6-10v10|Swords
-C|The Crimson Union|Orithal Oil Rig||Swords
-C|Acolytes|Pompeii||Swords
-C|Ascarian Insurgency|Dunes of Ascaria||Swords
-C|Orion Imperium|Fort Luminark|8v8-10v10|Swords
-C|Durendal|Aemilius|6+|Swords
-C|Palerium|Callette|Any, 5+|Swords
-C|SAURON|Sanctum Fairzone||
-D|BEAR|BEAR Pitgrounds|1:1|Fairzone
-D|BEAR|Lexon District|5v10|Base
-D|BEAR|Valley of the End|10v10|Fairzone
-D|BEAR|NEST|8v11|Base
-D|BEAR|King's Bazaar|10v10|Fairzone
-D|BEAR|Nagashiro|9v11|Base
-D|BEAR|Outpost X12, Aridia|7v10|Base
-D|BEAR|Stronghold Union|9v12|Base
-D|BEAR|Shimane Frontier|8v13|Base
-D|BEAR|Skies of Exodus|8v11|Base
-D|BEAR|Ancient Temple|11v15|Base
-D|Imperial Armada|Bunnies Valley|1:1 (8v8+)|Swords
-D|Imperial Armada|Arcannian Forge|1:1|Fairzone
-D|Imperial Armada|Unfair Zone|6v6|Fairzone
-D|Imperial Armada|Storage Bay|10v10 - 15v15|Fairzone
-D|Imperial Armada|Valenfall||Base
-D|Imperial Armada|Franxx|10v15|Base
-D|Imperial Armada|Pride of Altaris|12v12|Fairzone
-D|Imperial Armada|Ignis III|10v15|Base
-D|Imperial Armada|Arcannian Frontier III|10v15|Base
-D|Reign of Royales|The Bridge|10v10|Fairzone
-D|Reign of Royales|Cartiers Depot|6v6|Fairzone
-D|Reign of Royales|Unity Outfall|10v13|Base
-D|Reign of Royales|Avalon Archipelago|10:15|Base
-D|Reign of Royales|Maws|9v12|Base
-D|Reign of Royales|Reversal Compound|8v8|Fairzone
-E|WIJ|Marrs Communications Relay||Fairzone
-E|WIJ|Outpost Cerulean II||Base
-E|WIJ|Celadon Compound||Fairzone
-E|WIJ|Outpost Indigo II|8v14|Base
-E|st0rmtr00p3rz|Th3 H4ng4r||Fairzone
-E|Champions of ASAI|Asaizian Hangar|1:1|
-E|Champions of ASAI|Monsoon Valley Observatory|8v12 - 10v15|Base
-E|Vyrian Federacy|Vyrrhus Station||Fairzone
-E|Vyrian Federacy|Vyrrhus District||Fairzone
-E|Vyrian Federacy|Crystal Ravine II||Fairzone
-E|Phoenix Imperial|Castellum Nixe||Base
-E|Phoenix Imperial|Castellum Empyrean||
-E|Phoenix Imperial|Castellum 280|9v12|Base
-E|Phoenix Imperial|Castellum Amethyst|10v15|Base
-E|Federation of Arcadia|Venetia||Base
-E|Federation of Arcadia|Greytower||Fairzone
-E|Federation of Arcadia|Stronghold 2||Base
-E|Federation of Arcadia|Greenhaven Court||Base
-E|FEAR|Outpost Zorah|10v10 - 12v12|Fairzone
-E|FEAR|Fort Alianor II|10v15|Base
-E|Russian Army|Arena||Swords
-E|Russian Army|Warhead 2|3:4|Base
-E|Russian Army|Blackout|10v15|Base
-E|Russian Army|Dust Devil II|6v6 - 8v8|Fairzone
-E|Russian Army|Warhead|8v12 - 10v15|Base
-E|Russian Army|Ultimatum|1:1 (Up to 15)|Fairzone
-E|Russian Army|Requis|1:1|Fairzone
-E|Russian Army|Akula|1:1|Fairzone
-E|TNIC|Arcon III|10v15|Base
-E|TNIC|Hydro II|1:1|Fairzone
-E|O L Y M P U S|Mirage||Fairzone
-E|I:RIS|The Eye of Agamotto||
-E|I:RIS|Hangar 18||Fairzone
-E|Astraeus Concord|Arcturus|9v12|Base
-E|Astraeus Concord|Arches of Anarion|8v8-12v12|Fairzone
-E|Astraeus Concord|Zenith District||Base
-E|Mesmer|Celestial Compound 2|8v8|Fairzone
-E|Storm Marines|Aspis Dockyard|1:1|Fairzone
+# CLASS | CLAN | BASE | RATIO | TYPE | PLACE (Roblox place ID)
+# Lines starting with # are ignored. Restart the server after editing.
+A|The Vaktovian Empire|Hydraulic Core|1:1|Fairzone|15431501584
+A|The Vaktovian Empire|Khage Dam|1:1|Fairzone|4103881098
+A|The Vaktovian Empire|Trenches of Varcia|1:1|Fairzone|4103881098
+A|The Vaktovian Empire|VAK Pitgrounds|1:1|Fairzone|4103881098
+A|The Vaktovian Empire|Artorias Oil Rig|1:1|Fairzone|113002327017138
+A|The Vaktovian Empire|Steppes of Varcia|1:1|Fairzone|9726682145
+A|The Vaktovian Empire|Pantheon Metro|1:1|Fairzone|4103881098
+A|The Vaktovian Empire|Pantheon Metro II|1:1|Fairzone|
+A|The Vaktovian Empire|Stormridge|10v11|Fairzone|17810300412
+A|The Vaktovian Empire|Genesis Research Array|12v12|Fairzone|17891724023
+A|The Vaktovian Empire|VAK Soccer|1:1|Fairzone|17449488960
+A|The Vaktovian Empire|Valia Central Station|1:1|Fairzone|
+A|The Vaktovian Empire|Swampy Moon Outpost|10v15|Base|2550939008
+A|The Vaktovian Empire|Eular Station|10v15|Base|4103881098
+A|The Vaktovian Empire|Docks Fairzone|12v12|Fairzone|15431520513
+A|The Vaktovian Empire|Azukan Mines 2|10v10|Fairzone|15431507737
+A|The Vaktovian Empire|Blacksite Xero||Base|85441665582545
+A|The Vaktovian Empire|Winter Varcia|15v15|Fairzone|15647605128
+A|The Vaktovian Empire|Port Maersk|10v15 or 10v20|Base|2007110262
+A|The Robloxian Army|Stadium Legatus|1:1 (8v8-15v15)|Fairzone|108967881151796
+A|The Robloxian Army|Scorched Eden|8v8 - 10v10|Fairzone|6331113282
+A|The Robloxian Army|Castle Beaumont|12v12-15v15|Fairzone|1542281150
+A|The Robloxian Army|City of Anuragrad|1:1 (20v20)|Fairzone|6377999324
+A|The Robloxian Army|Fort Rana|6-7/v12|Base|1476001068
+A|The Robloxian Army|Outpost Frostbyte|8v12 or 10v15|Base|4754639529
+A|Sol Imperialis|Pythos|5v5|Fairzone|80279845561829
+A|Sol Imperialis|Karrik Point|8v8|Fairzone|14375846343
+A|Sol Imperialis|Forest World Kadaku|10v10|Fairzone|107319550943738
+A|Sol Imperialis|Tundras of Calderis|12v18|Base|5990821417
+A|Sol Imperialis|Hydrofactorum|8v8 - 12v12|Fairzone|15255733642
+A|Sol Imperialis|Shield World Valos|9v12|Base|13504317950
+A|Sol Imperialis|Bastion of Olethros|10v15|Base|15148677966
+A|Sol Imperialis|Dunes of Jericho|8v16|Base|7183392981
+A|Sol Imperialis|Ordana Foundry|12v12|Fairzone|11791368738
+A|Snow Core|Snowtown||Fairzone|18166192490
+A|Snow Core|Wave Breaker|8v8+|Fairzone|18849325569
+A|Snow Core|Fort Snow 2|8v8 - 15v15|Fairzone|10012174866
+A|Snow Core|Blizzard Outfall|1:1|Fairzone|6101349068
+A|Snow Core|Krios Beach|10v10|Fairzone|129761983953920
+A|Snow Core|Polaris Financial Plaza|6v8|Base|14484508639
+A|Snow Core|Atlantis 2|8v12|Base|9559446343
+A|Snow Core|Glacian Factory|10v10-15v15|Fairzone|5841467683
+A|Snow Core|Echo Installation|12v12|Fairzone|16050265895
+A|Snow Core|Aurora's Dam|10v15|Base|5361853069
+A|Outlaw Posse|Tafe's Pass|10v10|Fairzone|7257291581
+A|Outlaw Posse|The Pit|12v12|Fairzone|7257291581
+A|Outlaw Posse|Barnyard|8v8|Fairzone|7257291581
+A|Outlaw Posse|Sandy Moon Outpost|10v15|Base|7257291581
+A|Outlaw Posse|Dustbowl|8v12|Base|7257291581
+A|Myth Reserve Forces|Wetwork Rig|2:3|Base|6454737460
+A|Myth Reserve Forces|Verstan Museum|5v5|Fairzone|8390466867
+A|Myth Reserve Forces|Bunker|1:1|Fairzone|6115268893
+A|Myth Reserve Forces|Sanatorium|1:1 (8v8)|Fairzone|6348262270
+A|Myth Reserve Forces|Circus|1:1, 8v8 min|Fairzone|6594820241
+A|Myth Reserve Forces|Bond Casino|2:3|Base|8186365665
+A|Myth Reserve Forces|Undead Estate|2:3 (6v10)|Base|7790630079
+A|Myth Reserve Forces|Wick Nightclub|1:1 (8v8)|Fairzone|6030271858
+A|Myth Reserve Forces|City of Ersaiv|2:3|Base|4026700649
+A|The Imperial Insurgence|Bombardment of Aerys|50v50|Fairzone|14885955053
+A|The Imperial Insurgence|Stadium|1:1|Fairzone|12474997240
+A|The Imperial Insurgence|SURGE Pitgrounds|1:1|Fairzone|13160171959
+A|The Imperial Insurgence|Crown of Polaris|1:1 (6v6-8v8)|Fairzone|12474987497
+A|The Imperial Insurgence|Depot|1:1|Fairzone|12474992964
+A|The Imperial Insurgence|Argonne II|9v13|Base|13704732760
+A|The Imperial Insurgence|Carrier|12v12-18v18|Fairzone|14862521951
+A|The Imperial Insurgence|Mensaav Laboratory|1:1|Fairzone|12263474191
+A|The Imperial Insurgence|Obsidius Skyline|1:1 (10v10)|Fairzone|12000738963
+A|The Imperial Insurgence|Warehouse|12v12|Fairzone|7741623320
+A|The Imperial Insurgence|Quantum Reach|10v15|Base|125787821511508
+A|The Imperial Insurgence|Malora District|2:3|Base|13408207086
+A|The Imperial Insurgence|Armageddon Shipyard|10v15|Base|7775216059
+A|The Imperial Insurgence|Korriban Orbital Station|10v15|Base|12517818493
+A|The Imperial Insurgence|Bastion of Vesria|10v15|Base|17823462390
+A|Republic of Aerius|Hawk's Nest|10v13|Base|18972944688
+A|Republic of Aerius|Sopron Southern Dam|6v6|Fairzone|136428254044575
+A|Republic of Aerius|Skydock|8:8|Fairzone|15777957656
+A|Republic of Aerius|Installation Anchorage|7v14|Base|9726482460
+A|Republic of Aerius|Pitgrounds Sparsite|1:1|Fairzone|7376303858
+A|Republic of Aerius|Vesper Refinery|1:1 (12v12)|Fairzone|11148356157
+A|Republic of Aerius|Serpent's Rush|10v12|Base|9391799084
+A|Republic of Aerius|Blackwater Canal|12:12|Fairzone|14873462355
+A|Republic of Aerius|Serao Industrial Headquarters|8v12 / 10v15|Base|11836421750
+A|Hope's Retribution|Trials|1:1|Fairzone|18802206882
+A|Hope's Retribution|Statis|8v8-10v10|Fairzone|11573472279
+A|Hope's Retribution|Convergence|1:1|Fairzone|11573472279
+A|Hope's Retribution|Devil's Respite|1:1|Fairzone|
+A|Hope's Retribution|Wretched Eye|1:1|Fairzone|11573472279
+A|Hope's Retribution|Iron Tomb|1:1|Fairzone|11573472279
+A|Hope's Retribution|Desolate Crypt|10v15|Base|11573472279
+A|United Clan of Roblox|Fort Tower Obby|5+|Obby|122731295733548
+A|United Clan of Roblox|Paintgrounds|6v6-8v8|Fairzone|122606028249420
+A|United Clan of Roblox|Caruba Island|6v6-8v8|Fairzone|131008994206856
+A|United Clan of Roblox|Horizon|8v10|Base|704633176
+A|United Clan of Roblox|Carina Estate|8v8|Fairzone|6234510818
+A|United Clan of Roblox|Oriion|8v8|Base|257784240
+A|United Clan of Roblox|Gemiini Strike|10v12|Base|6647846707
+A|United Clan of Roblox|Hydro|8v15|Base|6893754007
+B|Aliit Varad|Lumea Station|10v15|Base|16974401565
+B|Apollo Directive|Shipment Fallout|1:1 (3v3-6v6)|Fairzone|105131111096194
+B|Apollo Directive|Sunset Villa|1:1 (8v8-10v10)|Fairzone|99519466933109
+B|Apollo Directive|Cethedral Courtyard|1:1 (8v8-12v12)|Fairzone|128347637438317
+B|Apollo Directive|Fuelpoint|1:1 (5v5-8v8)|Fairzone|108471302252884
+B|Apollo Directive|Frozen Stronghold|8v12 - 10v15 - 12v18|Base|90635461244604
+B|Apollo Directive|Apollo Harbor|1:1 (4v4-6v6)|Fairzone|124147895025037
+B|Dominion of Apollo|Apollo Warehouse|1:1 (8v8-12v12)|Fairzone|18509922309
+B|Dominion of Apollo|Apollo Town|1:1 (4v4-6v6)|Fairzone|18509799050
+B|Dominion of Apollo|Apollo Oil Yard|4v4-6v6|Fairzone|18509765224
+B|Dominion of Apollo|The Estate|1:1 (8v8-12v12)|Fairzone|18546022038
+B|Dominion of Apollo|Apollo Express Station|1:1 (8v8-12v12)|Fairzone|18509481683
+B|Dominion of Apollo|Apollo Frostmine|2:3 (8v12-10v15)|Base|18509832338
+B|GLORY|Canyon Fairzone|8v8-12v12|Fairzone|14194215140
+B|GLORY|Land of Amethyst|10v15|Base|14399808663
+B|GLORY|Dunes of Amethyst|10v15|Base|18340086811
+B|GLORY|Caladan Square||Fairzone|
+B|Grand Union of Frostaria|Fort Revictus||Base|101929190539627
+B|Grand Union of Frostaria|Celeste 2|Open Numbers|Base|5857672909
+B|Grand Union of Frostaria|Fairzone Aequum|1:1 (8v8+)|Fairzone|7458449354
+B|Ruthless|Karika Ruins|1:1 (8v8 - 12v12)|Fairzone|17412254360
+B|Ruthless|Siege of Cadia|2:3 (8v12-10v15)|Base|17365822013
+B|Ruthless|Bastion of Amethal||Base|139173057998721
+B|USSF|The Dome|1:1|Fairzone|15110664
+B|3rd Noob Division|Centurion Shoreline|1:1|Fairzone|6843213754
+B|3rd Noob Division|Lunar Valley|1:1|Fairzone|5604390445
+B|3rd Noob Division|Noobic Sea|1:1|Fairzone|5361599999
+B|3rd Noob Division|Sagittarius Hydroelectric Dam|1:1|Fairzone|7020320814
+B|TCAR|Anchorhead|1:1|Fairzone|9915282991
+B|TCAR|Altera Stronghold IMC|10v15|Base|9915274142
+B|TCAR|Mimban Lunar Outpost|1:1|Fairzone|137795600463933
+B|Trinity Collective|Mount Magnus|8v8|Fairzone|101123497519039
+B|Trinity Collective|Riptide Refinery|12v12|Fairzone|80147709990002
+B|The Forged|Dunwich Depths|5v5|Fairzone|113676266183481
+B|Kingdom of Liones|Liones Dungeon|12v12|Fairzone|96157104772239
+B|Kingdom of Liones|Outpost Trinary|10v15|Base|90107902434429
+B|Imperium of Vultar|Nova Station|6v6-8v8|Fairzone|90561638777409
+B|Imperium of Vultar|Overwatch|12v12|Fairzone|106589413108827
+B|Imperium of Vultar|Mataro Fortress District|10v14|Base|82023579765520
+B|Imperium of Vultar|Surrex Assembly|10v10-12v12|Fairzone|116265973320871
+B|Imperium of Vultar|Onyx Citadel|10v10-12v12|Fairzone|94785875266022
+B|Kronian Dynasty|Altera Stronghold KD|8v12/10v15|Base|131116006248504
+B|Imperium of Arcadia|Outpost Xairos|6v6-8v8|Fairzone|87668345176549
+B|VOID|Tower of Champions|6v6|Fairzone|103430774250153
+B|VOID|8th Chamber II|8v13|Base|2239305898
+B|VOID|Shibboleth Den|6v6-10v10|Fairzone|88059609066060
+B|VOID|Stromson Forest|6v6-8v8|Fairzone|97389884959960
+B|Blackwater|Point Blackout|5v5-8v8|Fairzone|127627833469933
+B|Blackwater|Shadow Gate|10v10-12v12|Fairzone|76770100093538
+B|Titan Shield|Blackwater|6v6|Fairzone|124495691454674
+B|Titan Shield|Arc Repository|10v10|Fairzone|115798386170301
+B|Terran Contingency|Vision Relay Station|6v6-8v8|Fairzone|108530355921339
+B|Venice|The Crucible|8v8-10v10|Fairzone|134749326328529
+B|Monarch's Crucible|Cadios Station|7v7-8v8|Fairzone|6821048070
+B|Horizon Military|Lothal|10v10-12v12|Fairzone|125816483456235
+B|Horizon Military|Gibraltar|6v6-8v8|Fairzone|101624291907984
+B|Hexis Arbitrarium|Zuldazar City|8v8|Fairzone|79020960365541
+C|Synergy|Outpost Strago|1:1|Swords|16290573246
+C|The Robloxian Army|Gensou Sanctuary|6v6 - 10v10|Swords|9219255080
+C|BEAR|Winter Residence|8v11|Swords|2735388816
+C|Serendipity|Sanctum|1:1|Swords|16657724454
+C|Snow Core|Protostar|1:1|Swords|7236247543
+C|The Imperial Insurgence|Ferrum Forgeworks|1:1|Swords|108556701180465
+C|The Imperial Insurgence|Daeron's Wall|2:3|Swords|8359714473
+C|Skilled Force|Grand Ulzaar|1:1|Swords|17265976625
+C|Skilled Force|Castle Exodus|1:1|Swords|16662464657
+C|Skilled Force|Grand Bazaar|1:1|Swords|133748112806947
+C|Draughtbanes|Warhounds Coliseum|1:1|Swords|7127713306
+C|The Noble Sabers|Solitude|1:1|Swords|3070462005
+C|Aquadore|Beachfront|1:1|Swords|12566364418
+C|Aquadore|Isle|1:1|Swords|12148090452
+C|Aquadore|Cove|1:1|Swords|9126318479
+C|Aquadore|Lunara|1:1|Swords|128140614579846
+C|Irregulars|Prison of Irregularity|1:1|Swords|16793347680
+C|Dragonborn|Draconic Ruins|1:1|Swords|16315665693
+C|Dragonborn|Mythical Skies|1:1|Swords|5932717195
+C|Dragonborn|Dragon's Nest|1:1|Swords|5604438348
+C|Dragonborn|Snowfall|1:1|Swords|18832649974
+C|Infinity|Battlezone Valhalla|1:1|Swords|
+C|Lezern|Castle Grounds|1:1|Swords|15777970932
+C|Br|Tilted Towers|1:1|Swords|16990606155
+C|nV|Rayleigh's Mine|1:1|Swords|3807771121
+C|Vextuis Supremacy|Sango Isshin|1:1|Swords|17412344730
+C|Frost Clan|Artemis' Citadel|2:3|Base|129211727161797
+C|Frost Clan|Fort Fang II|||18434541541
+C|Frost Clan|Fort Wolf III|Open Numbers|Swords|2454651094
+C|Frost Clan|Wolves Borough|Max Ratios (Up to 50)|Swords|454834811
+C|Frost Clan|Arvakr Straight||Sword & Bow|16564286750
+C|Frost Clan|Port Muninn||Swords|15913079858
+C|Noble Blade|SFOTH||Swords|
+C|Prime Legion|Turf Wars||Swords|
+C|Prime Legion|Yamuri Takui||Swords|
+C|FEAR|Outpost Blanc|8v8-20v20|Swords|5640345666
+C|Dragonborn|Citadel|1:1 12v12+|Swords|12912435611
+C|Kingdom of Robloxia|Far Far Away|Open Numbers|Swords|8756862355
+C|Cevaxius|Cexovus Fairzone|1:1 (6v6)|Swords|86989569531087
+C|Cevaxius|The Stadium|1:1|Swords|93909585473298
+C|Demolition Dynasty|Dawncrest|1:1|Swords|137964956790481
+C|Cevaxius|The Sanctum|1:1|Swords|95514262905240
+C|Cevaxius|Frontier Outpost|1:1, capped at 15v15|Swords|
+C|Cevaxius|Odysseus|1:1, 11v11|Swords|92148464745901
+C|Roblox Bloxxers United|Marshland Madness||Swords|9082534739
+C|TNI:V|Meraki Battleground|1:1, 6v6+|Swords|6165999173
+C|Fortified Redemption|Fairzone Avanta|1:1, 5+|Swords|9128184325
+C|Fire Clan|Ashen Citadel|1:1, 8+|Swords|79114103670787
+C|Fire Clan|Fort Iya|1:1, 9+|Swords|10067597574
+C|The Ascendit Lux|Spire|1:1, 8+|Swords|13514205395
+C|ASTRA|Starhaven||Swords|79455028592896
+C|ASTRA|Vortex||Swords|77791293005032
+C|ASTRA|Neptune||Swords|111122395139810
+C|Tridant Order|The Overpass|1:1, 10+|Swords|9257903234
+C|The Night Revenants|Wreckage Pit|6v6-10v10|Swords|95411667252665
+C|The Crimson Union|Orithal Oil Rig||Swords|71164444602479
+C|Acolytes|Pompeii||Swords|15636741307
+C|Ascarian Insurgency|Dunes of Ascaria||Swords|5040351758
+C|Orion Imperium|Fort Luminark|8v8-10v10|Swords|77937211170396
+C|Durendal|Aemilius|6+|Swords|7680408292
+C|Palerium|Callette|Any, 5+|Swords|83190765129150
+C|SAURON|Sanctum Fairzone|||109000868173381
+D|BEAR|BEAR Pitgrounds|1:1|Fairzone|
+D|BEAR|Lexon District|5v10|Base|4595827211
+D|BEAR|Valley of the End|10v10|Fairzone|13404007750
+D|BEAR|NEST|8v11|Base|13036590809
+D|BEAR|King's Bazaar|10v10|Fairzone|10977468223
+D|BEAR|Nagashiro|9v11|Base|88098022281656
+D|BEAR|Outpost X12, Aridia|7v10|Base|8214154644
+D|BEAR|Stronghold Union|9v12|Base|358183927
+D|BEAR|Shimane Frontier|8v13|Base|5838034875
+D|BEAR|Skies of Exodus|8v11|Base|5014219306
+D|BEAR|Ancient Temple|11v15|Base|1431624473
+D|Imperial Armada|Bunnies Valley|1:1 (8v8+)|Swords|18444312772
+D|Imperial Armada|Arcannian Forge|1:1|Fairzone|14587534324
+D|Imperial Armada|Unfair Zone|6v6|Fairzone|11370057298
+D|Imperial Armada|Storage Bay|10v10 - 15v15|Fairzone|6715843839
+D|Imperial Armada|Valenfall||Base|12178313939
+D|Imperial Armada|Franxx|10v15|Base|14905485645
+D|Imperial Armada|Pride of Altaris|12v12|Fairzone|6724595474
+D|Imperial Armada|Ignis III|10v15|Base|4764367940
+D|Imperial Armada|Arcannian Frontier III|10v15|Base|4484427399
+D|Reign of Royales|The Bridge|10v10|Fairzone|12059544690
+D|Reign of Royales|Cartiers Depot|6v6|Fairzone|13800982561
+D|Reign of Royales|Unity Outfall|10v13|Base|6565314611
+D|Reign of Royales|Avalon Archipelago|10:15|Base|12285394629
+D|Reign of Royales|Maws|9v12|Base|129427701102014
+D|Reign of Royales|Reversal Compound|8v8|Fairzone|5014397267
+E|WIJ|Marrs Communications Relay||Fairzone|5257899796
+E|WIJ|Outpost Cerulean II||Base|1427580544
+E|WIJ|Celadon Compound||Fairzone|6593659251
+E|WIJ|Outpost Indigo II|8v14|Base|1427493600
+E|st0rmtr00p3rz|Th3 H4ng4r||Fairzone|
+E|Champions of ASAI|Asaizian Hangar|1:1||8253582030
+E|Champions of ASAI|Monsoon Valley Observatory|8v12 - 10v15|Base|18970384115
+E|Vyrian Federacy|Vyrrhus Station||Fairzone|14148642835
+E|Vyrian Federacy|Vyrrhus District||Fairzone|12973426475
+E|Vyrian Federacy|Crystal Ravine II||Fairzone|14272247315
+E|Phoenix Imperial|Castellum Nixe||Base|
+E|Phoenix Imperial|Castellum Empyrean|||
+E|Phoenix Imperial|Castellum 280|9v12|Base|12285638850
+E|Phoenix Imperial|Castellum Amethyst|10v15|Base|16218315789
+E|Federation of Arcadia|Venetia||Base|
+E|Federation of Arcadia|Greytower||Fairzone|
+E|Federation of Arcadia|Stronghold 2||Base|
+E|Federation of Arcadia|Greenhaven Court||Base|
+E|FEAR|Outpost Zorah|10v10 - 12v12|Fairzone|2389049159
+E|FEAR|Fort Alianor II|10v15|Base|453987152
+E|Russian Army|Arena||Swords|13931212747
+E|Russian Army|Warhead 2|3:4|Base|
+E|Russian Army|Blackout|10v15|Base|4920221033
+E|Russian Army|Dust Devil II|6v6 - 8v8|Fairzone|9574323363
+E|Russian Army|Warhead|8v12 - 10v15|Base|5067711710
+E|Russian Army|Ultimatum|1:1 (Up to 15)|Fairzone|4894980017
+E|Russian Army|Requis|1:1|Fairzone|12128686240
+E|Russian Army|Akula|1:1|Fairzone|6914045678
+E|TNIC|Arcon III|10v15|Base|10005329211
+E|TNIC|Hydro II|1:1|Fairzone|18869077155
+E|O L Y M P U S|Mirage||Fairzone|15416339333
+E|I:RIS|The Eye of Agamotto|||11435879331
+E|I:RIS|Hangar 18||Fairzone|11104513202
+E|Astraeus Concord|Arcturus|9v12|Base|14259101640
+E|Astraeus Concord|Arches of Anarion|8v8-12v12|Fairzone|14885723130
+E|Astraeus Concord|Zenith District||Base|113000229076885
+E|Mesmer|Celestial Compound 2|8v8|Fairzone|16199159591
+E|Storm Marines|Aspis Dockyard|1:1|Fairzone|9866326169
