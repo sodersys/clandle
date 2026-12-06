@@ -131,12 +131,6 @@ B|TCAR|Altera Stronghold IMC|10v15|Base
 B|TCAR|Mimban Lunar Outpost|1:1|Fairzone
 B|Trinity Collective|Mount Magnus|8v8|Fairzone
 B|Trinity Collective|Riptide Refinery|12v12|Fairzone
-B|Reign of Chaos|Volkov Oil Rig|4v4-8v8|Fairzone
-B|Reign of Chaos|Superstore|4v4-8v8|Fairzone
-B|Reign of Chaos|Sub Base|6v6-10v10|Fairzone
-B|Reign of Chaos|Lothal Factory|8v8-12v12|Fairzone
-B|Reign of Chaos|Altera Stronghold|10v15|Base
-B|Reign of Chaos|Chop Shop|8v8-10v10|Fairzone
 B|The Forged|Dunwich Depths|5v5|Fairzone
 B|Kingdom of Liones|Liones Dungeon|12v12|Fairzone
 B|Kingdom of Liones|Outpost Trinary|10v15|Base
@@ -145,7 +139,6 @@ B|Imperium of Vultar|Overwatch|12v12|Fairzone
 B|Imperium of Vultar|Mataro Fortress District|10v14|Base
 B|Imperium of Vultar|Surrex Assembly|10v10-12v12|Fairzone
 B|Imperium of Vultar|Onyx Citadel|10v10-12v12|Fairzone
-B|Horizon Insurgency|Event Horizon|8v8-10v10|Fairzone
 B|Kronian Dynasty|Altera Stronghold KD|8v12/10v15|Base
 B|Imperium of Arcadia|Outpost Xairos|6v6-8v8|Fairzone
 B|VOID|Tower of Champions|6v6|Fairzone
@@ -154,14 +147,11 @@ B|VOID|Shibboleth Den|6v6-10v10|Fairzone
 B|VOID|Stromson Forest|6v6-8v8|Fairzone
 B|Blackwater|Point Blackout|5v5-8v8|Fairzone
 B|Blackwater|Shadow Gate|10v10-12v12|Fairzone
-B|Horizon Syndicate|Hydroline|8v8-10v10|Fairzone
 B|Titan Shield|Blackwater|6v6|Fairzone
 B|Titan Shield|Arc Repository|10v10|Fairzone
 B|Terran Contingency|Vision Relay Station|6v6-8v8|Fairzone
 B|Venice|The Crucible|8v8-10v10|Fairzone
 B|Monarch's Crucible|Cadios Station|7v7-8v8|Fairzone
-B|Veilguard|Sierra Station|6v6-8v8|Fairzone
-B|Veilguard|Blacksite Eden|8v8-10v10|Fairzone
 B|Horizon Military|Lothal|10v10-12v12|Fairzone
 B|Horizon Military|Gibraltar|6v6-8v8|Fairzone
 B|Hexis Arbitrarium|Zuldazar City|8v8|Fairzone
@@ -188,8 +178,6 @@ C|Dragonborn|Dragon's Nest|1:1|Swords
 C|Dragonborn|Snowfall|1:1|Swords
 C|Infinity|Battlezone Valhalla|1:1|Swords
 C|Lezern|Castle Grounds|1:1|Swords
-C|Invictus Imperial|Tradelands|1:1|Swords
-C|Invictus Imperial|Hollow Slums|1:1|Swords
 C|Br|Tilted Towers|1:1|Swords
 C|nV|Rayleigh's Mine|1:1|Swords
 C|Vextuis Supremacy|Sango Isshin|1:1|Swords
@@ -259,7 +247,6 @@ E|WIJ|Marrs Communications Relay||Fairzone
 E|WIJ|Outpost Cerulean II||Base
 E|WIJ|Celadon Compound||Fairzone
 E|WIJ|Outpost Indigo II|8v14|Base
-E|The United States Colonial Marine Corps|Baja||Base
 E|st0rmtr00p3rz|Th3 H4ng4r||Fairzone
 E|Champions of ASAI|Asaizian Hangar|1:1|
 E|Champions of ASAI|Monsoon Valley Observatory|8v12 - 10v15|Base
