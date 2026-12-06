@@ -1280,6 +1280,7 @@ button.duel-card:hover:not(:disabled) .shot { background-size: 112%; }
   .side-list li .clogo.xs { width: 22px; height: 22px; margin-right: 4px; }
   .side-list li .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .side-list li .cls { flex: none; font-family: var(--display); font-size: 10px; letter-spacing: 1px; color: var(--dim); }
+  .side-list li[hidden] { display: none; }
   .side-list li:hover { background: rgba(139, 92, 246, 0.14); padding-left: 12px; }
   .side-list li.used { color: var(--dim); text-decoration: line-through; }
   .side-list li.sel {
