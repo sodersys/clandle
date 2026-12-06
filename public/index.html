@@ -5,14 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Clandle</title>
   <meta name="description" content="Daily Roblox clanning guessing game.">
-  <meta name="theme-color" content="#0a0c11">
+  <meta name="theme-color" content="#05070c">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/chakra-700.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
+  <div class="bg" aria-hidden="true">
+    <div class="orb o1"></div>
+    <div class="orb o2"></div>
+    <div class="orb o3"></div>
+    <div class="grid"></div>
+    <div class="noise"></div>
+  </div>
   <header>
-    <h1 class="logo">Clandle</h1>
-    <div class="daytag" id="day"></div>
+    <h1 class="logo" aria-label="Clandle">
+      <span style="--i:0">C</span><span style="--i:1">L</span><span style="--i:2">A</span><span style="--i:3">N</span><span style="--i:4">D</span><span style="--i:5">L</span><span style="--i:6">E</span>
+    </h1>
+    <div class="tagline" id="day"></div>
     <nav>
       <div class="indicator"></div>
       <button data-mode="members">Members</button>
@@ -21,7 +31,15 @@
     </nav>
   </header>
   <main id="view"></main>
-  <footer>New puzzles daily at 00:00 UTC</footer>
+  <footer>New puzzles daily · 00:00 UTC</footer>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <linearGradient id="ringgrad" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#8b5cf6"/>
+        <stop offset="1" stop-color="#22d3ee"/>
+      </linearGradient>
+    </defs>
+  </svg>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

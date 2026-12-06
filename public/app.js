@@ -1,16 +1,19 @@
 import {
   todayKey, dayNumber, TYPES, RATIOS, ratioBucket, membersPuzzle, basesPuzzle,
 } from "./shared.js";
+import { confetti, confettiFrom, decode, countUp, fillRing, spotlight, sleep } from "./fx.js";
 
 const SITE = "clandle.men";
 const MAX_GUESSES = 5;
 const MODES = ["members", "bases", "vote"];
+const MODE_NAMES = { members: "Members", bases: "Bases", vote: "Vote" };
 const TYPE_ICONS = { Fairzone: "⚖️", Base: "🏰", Swords: "⚔️" };
 const key = todayKey();
 const num = dayNumber(key);
 const view = document.getElementById("view");
 const nav = document.querySelector("nav");
-document.getElementById("day").textContent = `Day #${num}`;
+document.getElementById("day").innerHTML = `Daily clan puzzle · <b>#${num}</b>`;
+spotlight(view);
 
 const esc = (s) =>
   String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -18,14 +21,14 @@ const fmt = (n) => n.toLocaleString("en-US");
 const $ = (sel) => view.querySelector(sel);
 const $$ = (sel) => view.querySelectorAll(sel);
 
-function load(mode, fallback) {
+function load(name, fallback) {
   try {
-    return JSON.parse(localStorage.getItem(`clandle:${mode}:${key}`)) ?? fallback;
+    return JSON.parse(localStorage.getItem(`clandle:${name}:${key}`)) ?? fallback;
   } catch {
     return fallback;
   }
 }
-const save = (mode, state) => localStorage.setItem(`clandle:${mode}:${key}`, JSON.stringify(state));
+const save = (name, state) => localStorage.setItem(`clandle:${name}:${key}`, JSON.stringify(state));
 
 function voterId() {
   let id = localStorage.getItem("clandle:voter");
@@ -42,7 +45,7 @@ function toast(text) {
   el.className = "toast";
   el.textContent = text;
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 1800);
+  setTimeout(() => el.remove(), 2000);
 }
 
 async function share(text) {
@@ -50,16 +53,19 @@ async function share(text) {
     if (navigator.share && matchMedia("(pointer: coarse)").matches) await navigator.share({ text });
     else {
       await navigator.clipboard.writeText(text);
-      toast("Copied.");
+      toast("Copied!");
     }
   } catch {
     /* cancelled */
   }
 }
 
+// ---------- rendering ----------
+
 let tick;
-function render(html, animate) {
+function render(html, animate, dir = 0) {
   clearInterval(tick);
+  view.style.setProperty("--dir", dir);
   view.innerHTML = html;
   view.classList.remove("enter");
   if (animate) {
@@ -67,6 +73,14 @@ function render(html, animate) {
     view.classList.add("enter");
   }
   updateNav();
+  if (animate) $$("[data-decode]").forEach((el) => decode(el));
+}
+
+async function leave(dir) {
+  view.style.setProperty("--dir", dir);
+  view.classList.add("leaving");
+  await sleep(190);
+  view.classList.remove("leaving");
 }
 
 function steps(results, current) {
@@ -77,16 +91,6 @@ function steps(results, current) {
       return `<div class="step ${cls}"></div>`;
     })
     .join("")}</div>`;
-}
-
-function countUp(el, to, ms = 900) {
-  const start = performance.now();
-  const step = (t) => {
-    const p = Math.min(1, (t - start) / ms);
-    el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 3))));
-    if (p < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
 }
 
 function untilReset() {
@@ -100,18 +104,28 @@ let data;
 let mode = MODES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "members";
 const renderers = { members: renderMembers, bases: renderBases, vote: renderVote };
 
-function setMode(m) {
+let switching = false;
+async function setMode(m, first = false) {
+  if (switching) return;
+  const dir = first ? 0 : Math.sign(MODES.indexOf(m) - MODES.indexOf(mode));
   mode = m;
   history.replaceState(null, "", `#${m}`);
-  renderers[m](true);
+  updateNav();
+  if (!first) {
+    switching = true;
+    await leave(dir);
+    switching = false;
+  }
+  renderers[m](true, dir);
 }
 
 function updateNav() {
   nav.style.setProperty("--i", MODES.indexOf(mode));
   nav.querySelectorAll("button").forEach((b) => {
-    b.classList.toggle("active", b.dataset.mode === mode);
-    const done = summaries[b.dataset.mode]()?.done;
-    b.innerHTML = `${b.dataset.mode[0].toUpperCase()}${b.dataset.mode.slice(1)}${done ? '<span class="dot"></span>' : ""}`;
+    const m = b.dataset.mode;
+    b.classList.toggle("active", m === mode);
+    const done = data && summaries[m]().done;
+    b.innerHTML = `${MODE_NAMES[m]}${done ? '<span class="dot"></span>' : ""}`;
   });
 }
 nav.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => b.dataset.mode !== mode && setMode(b.dataset.mode)));
@@ -122,30 +136,54 @@ addEventListener("hashchange", () => {
 
 // ---------- result screen ----------
 
-const MODE_NAMES = { members: "Members", bases: "Bases", vote: "Vote" };
-
-function resultCard({ label, score, max, verdict, grid, recap, extra = "" }) {
-  const others = MODES.filter((m) => m !== mode)
-    .map((m) => `<button class="btn" data-go="${m}">${summaries[m]()?.done ? "✓ " : ""}${MODE_NAMES[m]}</button>`)
+function emojiGrid(lines) {
+  let n = 0;
+  return lines
+    .map(({ emoji, tail = "" }) => {
+      const cells = [...emoji].map((e) => `<span class="e" style="--n:${n++}">${e}</span>`).join("");
+      return `<span class="ln">${cells}${tail ? `<span class="t">${esc(tail)}</span>` : ""}</span>`;
+    })
     .join("");
-  const allDone = MODES.every((m) => summaries[m]()?.done);
-  return `<div class="result">
+}
+
+function resultCard({ label, score, max, unit, verdict, lines, recap = [], extra = "" }) {
+  const others = MODES.filter((m) => m !== mode)
+    .map((m) => `<button class="btn" data-go="${m}">${summaries[m]().done ? "✓" : "▶"} ${MODE_NAMES[m]}</button>`)
+    .join("");
+  const allDone = MODES.every((m) => summaries[m]().done);
+  const pct = max ? (100 * score) / max : score;
+  return `<div class="result glass">
     <div class="k">${esc(label)} · Day #${num}</div>
-    <div class="score">${score}${max ? `<small>/${max}</small>` : ""}</div>
+    <div class="ring" data-pct="${pct}">
+      <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" pathLength="100"/>
+        <circle class="fill" cx="60" cy="60" r="52" pathLength="100"/></svg>
+      <div class="val"><b data-count="${score}">0</b><small>${max ? `of ${max}` : unit}</small></div>
+    </div>
     <div class="verdict">${esc(verdict)}</div>
-    ${grid ? `<div class="grid">${grid}</div>` : ""}
-    ${recap ? `<div class="recap">${recap}</div>` : ""}
+    ${lines?.length ? `<div class="emojis">${emojiGrid(lines)}</div>` : ""}
+    ${recap.length ? `<div class="recap">${recap.map((r, n) => `<div style="--n:${n}">${r}</div>`).join("")}</div>` : ""}
     ${extra}
     <div class="actions">
       <button class="btn primary wide" id="share">Share result</button>
       ${allDone ? `<button class="btn wide" id="share-all">Share all 3</button>` : ""}
     </div>
     <div class="more">${others}</div>
-    <div class="next">Next puzzle in <b id="countdown">${untilReset()}</b></div>
+    <div class="next">Next puzzle in<b id="countdown">${untilReset()}</b></div>
   </div>`;
 }
 
-function bindResult(text) {
+function bindResult(text, { celebrate = false, animate = true } = {}) {
+  const ring = $(".ring");
+  const val = $(".ring [data-count]");
+  if (animate) {
+    fillRing(ring, +ring.dataset.pct);
+    setTimeout(() => countUp(val, +val.dataset.count, 1200, String), 300);
+    if (celebrate) setTimeout(() => confettiFrom(ring, 120, 1.2), 900);
+  } else {
+    val.textContent = val.dataset.count;
+    ring.querySelector(".fill").style.transition = "none";
+    fillRing(ring, +ring.dataset.pct);
+  }
   $("#share")?.addEventListener("click", () => share(text));
   $("#share-all")?.addEventListener("click", () =>
     share(`Clandle #${num}\n${MODES.map((m) => summaries[m]().line).join("\n")}\n${SITE}`)
@@ -155,6 +193,14 @@ function bindResult(text) {
     const el = document.getElementById("countdown");
     if (el) el.textContent = untilReset();
   }, 1000);
+}
+
+const VERDICTS = ["Ouch.", "Rough day.", "Solid.", "Flawless!"];
+
+// Clan logo <img>, or "" when the clan has none. Broken images remove themselves.
+function logo(clan, cls = "") {
+  const id = data.logos?.[clan];
+  return id ? `<img class="clogo ${cls}" src="/logos/${id}.png" alt="" loading="lazy" onerror="this.remove()">` : "";
 }
 
 // ---------- Members ----------
@@ -168,23 +214,20 @@ const initials = (name) => {
 function membersState() {
   const rounds = membersPuzzle(data.clans, key);
   const state = load("members", { picks: [] });
-  const results = state.picks.map((p, i) => rounds[i][p].members > rounds[i][1 - p].members);
+  const results = state.picks.map((p, i) => !!rounds[i] && rounds[i][p].members > rounds[i][1 - p].members);
   return { rounds, state, results };
 }
 
 function membersSummary() {
-  if (!data) return null;
   const { state, results } = membersState();
   const score = results.filter(Boolean).length;
   return { done: !!state.finished, line: `Members ${score}/3 ${results.map((r) => (r ? "🟩" : "🟥")).join("")}` };
 }
 
-let justPicked = false;
-
-function renderMembers(animate) {
+function renderMembers(animate, dir = 0, justPicked = false) {
   const { rounds, state, results } = membersState();
-  if (rounds.length < 3) return render(`<p class="sub">Not enough clan data yet.</p>`, animate);
-  if (state.finished) return renderMembersEnd(rounds, results, animate);
+  if (rounds.length < 3) return render(`<div class="loading">Not enough clan data yet</div>`, animate);
+  if (state.finished) return renderMembersEnd(rounds, results, animate, dir);
 
   const showing = Math.min(state.showing ?? 0, 2);
   const picked = state.picks[showing];
@@ -192,59 +235,64 @@ function renderMembers(animate) {
   const pair = rounds[showing];
 
   const card = (c, idx) => {
-    let cls = "";
-    if (answered) cls = c.members > pair[1 - idx].members ? "right" : idx === picked ? "wrong" : "";
-    if (answered && idx === picked && justPicked) cls += " picked";
-    return `<button class="clan-card ${cls}" data-i="${idx}" ${answered ? "disabled" : ""}>
-      <div class="initials">${esc(initials(c.name))}</div>
+    const winner = c.members > pair[1 - idx].members;
+    let cls = idx ? "r" : "l";
+    if (answered) cls += winner ? " right" : idx === picked ? " wrong" : " lost";
+    if (justPicked && idx === picked) cls += " picked";
+    const badge = answered && idx === picked ? `<div class="badge ${winner ? "ok" : "no"}">${winner ? "✓" : "✕"}</div>` : "";
+    return `<button class="clan-card glass spot ${cls}" data-i="${idx}" ${answered ? "disabled" : ""}>
+      ${badge}
+      ${data.logos?.[c.name] ? `<div class="emblem pic">${logo(c.name)}</div>` : `<div class="emblem">${esc(initials(c.name))}</div>`}
       <div class="name">${esc(c.name)}</div>
       ${answered ? `<div class="count" data-to="${c.members}">${justPicked ? "0" : fmt(c.members)}</div><div class="label">members</div>` : ""}
     </button>`;
   };
 
   render(
-    `<h2>Which clan has more members?</h2>
-    <p class="sub">Round ${showing + 1} of 3</p>
+    `<h2>Who has more members?</h2>
+    <p class="sub">Round ${showing + 1} / 3</p>
     ${steps(results, showing)}
-    <div class="pair">${card(pair[0], 0)}<div class="vs">VS</div>${card(pair[1], 1)}</div>
-    <div class="center" style="margin-top:18px;min-height:52px">${
-      answered ? `<button class="btn primary" id="next">${showing < 2 ? "Next round →" : "See results →"}</button>` : ""
+    <div class="pair">${card(pair[0], 0)}${card(pair[1], 1)}<div class="vs">VS</div></div>
+    <div class="after">${
+      answered ? `<button class="btn primary" id="next">${showing < 2 ? "Next round" : "See results"} →</button>` : ""
     }</div>`,
-    animate
+    animate,
+    dir
   );
 
-  if (justPicked) $$(".count").forEach((el) => countUp(el, +el.dataset.to));
-  justPicked = false;
+  if (justPicked) {
+    $$(".count").forEach((el) => countUp(el, +el.dataset.to));
+    const pickedCard = $(`.clan-card[data-i="${picked}"]`);
+    if (pickedCard.classList.contains("right")) setTimeout(() => confettiFrom(pickedCard, 60, 0.9), 250);
+  }
 
   $$("button.clan-card").forEach((btn) =>
     btn.addEventListener("click", () => {
       state.picks[showing] = +btn.dataset.i;
+      state.showing = showing;
       save("members", state);
-      justPicked = true;
-      renderMembers(false);
+      renderMembers(false, 0, true);
     })
   );
-  $("#next")?.addEventListener("click", () => {
+  $("#next")?.addEventListener("click", async () => {
     if (showing === 2) state.finished = true;
     else state.showing = showing + 1;
     save("members", state);
-    renderMembers(true);
+    await leave(1);
+    renderMembers(true, 1);
   });
 }
 
-function renderMembersEnd(rounds, results, animate) {
+function renderMembersEnd(rounds, results, animate, dir) {
   const score = results.filter(Boolean).length;
-  const verdict = ["Ouch.", "Rough.", "Solid.", "Perfect."][score];
-  const recap = rounds
-    .map(([a, b], i) => {
-      const [w, l] = a.members > b.members ? [a, b] : [b, a];
-      return `<div><span>${results[i] ? "✅" : "❌"} ${esc(w.name)} <span class="muted">over</span> ${esc(l.name)}</span>
-        <span class="muted">${fmt(w.members)}</span></div>`;
-    })
-    .join("");
-  const grid = results.map((r) => (r ? "🟩" : "🟥")).join("");
-  render(resultCard({ label: "Members", score, max: 3, verdict, grid, recap }), animate);
-  bindResult(`Clandle #${num} · Members ${score}/3\n${grid}\n${SITE}`);
+  const recap = rounds.map(([a, b], i) => {
+    const [w, l] = a.members > b.members ? [a, b] : [b, a];
+    return `<span>${results[i] ? "✅" : "❌"} ${logo(w.name, "xs")}<b>${esc(w.name)}</b> <span class="muted">beat</span> ${esc(l.name)}</span>
+      <span class="muted">${fmt(w.members)}</span>`;
+  });
+  const emoji = results.map((r) => (r ? "🟩" : "🟥")).join("");
+  render(resultCard({ label: "Members", score, max: 3, verdict: VERDICTS[score], lines: [{ emoji }], recap }), animate, dir);
+  bindResult(`Clandle #${num} · Members ${score}/3\n${emoji}\n${SITE}`, { celebrate: score === 3, animate });
 }
 
 // ---------- Bases ----------
@@ -262,7 +310,7 @@ function check(target, g, classes) {
     clan: g.clan === target.clan ? "g" : classes[g.clan]?.has(target.cls) ? "y" : "r",
     type: g.type === target.type ? "g" : "r",
     ratio: r.label === t.label ? "g" : "r",
-    arrow: r.label === t.label ? "" : t.value > r.value ? "↑" : "↓",
+    arrow: r.label === t.label ? "" : t.value > r.value ? "up" : "down",
   };
 }
 const solved = (c) => c.clan === "g" && c.type === "g" && c.ratio === "g";
@@ -278,27 +326,18 @@ function basesState() {
   return { rounds, classes, state, won, done, results };
 }
 
-function basesLines(rounds, classes, state, results) {
-  return rounds.map((t, i) => {
-    const gs = state.guesses[i].map((g) => check(t, g, classes));
-    const emo = gs.map((c) => (solved(c) ? "🟩" : [c.clan, c.type, c.ratio].includes("g") ? "🟨" : "⬛")).join("");
-    return `${emo} ${results[i] ? gs.length : "X"}/${MAX_GUESSES}`;
-  });
-}
-
 function basesSummary() {
-  if (!data) return null;
   const { state, results } = basesState();
   return { done: state.showing === 3, line: `Bases ${results.filter(Boolean).length}/3` };
 }
 
-let draft = null;
+let draft = { clan: null, type: null, ratio: null };
 let draftRound = -1;
-let freshRow = false;
+let prevBlur = null; // blur shown before this render, so the picture can sharpen smoothly
 
-function renderBases(animate) {
+function renderBases(animate, dir = 0, fresh = false) {
   const { rounds, classes, state, won, done, results } = basesState();
-  if (state.showing === 3) return renderBasesEnd(rounds, classes, state, results, animate);
+  if (state.showing === 3) return renderBasesEnd(rounds, classes, state, results, animate, dir);
 
   const i = state.showing;
   const target = rounds[i];
@@ -310,6 +349,7 @@ function renderBases(animate) {
   if (draftRound !== i) {
     draft = { clan: null, type: null, ratio: null };
     draftRound = i;
+    prevBlur = null;
   }
   const ruledTypes = new Set();
   let lo = -Infinity;
@@ -320,7 +360,7 @@ function renderBases(animate) {
     else ruledTypes.add(g.type);
     const v = RATIOS.find((r) => r.label === g.ratio).value;
     if (c.ratio === "g") draft.ratio = g.ratio;
-    else if (c.arrow === "↑") lo = Math.max(lo, v);
+    else if (c.arrow === "up") lo = Math.max(lo, v);
     else hi = Math.min(hi, v);
   });
   const ratioRuled = (r) => r.value <= lo || r.value >= hi;
@@ -329,61 +369,86 @@ function renderBases(animate) {
   const rows = guesses
     .map((g, n) => {
       const c = checks[n];
-      const fresh = freshRow && n === guesses.length - 1 ? "fresh" : "";
-      return `<div class="row ${fresh}">
-        <div class="tile ${c.clan}">${esc(g.clan)}</div>
-        <div class="tile ${c.type}">${esc(g.type)}</div>
-        <div class="tile ${c.ratio}">${esc(g.ratio)}${c.arrow ? `<span class="arrow">${c.arrow}</span>` : ""}</div>
+      const last = fresh && n === guesses.length - 1;
+      const cls = last ? (solved(c) ? "fresh solved" : "fresh miss") : "";
+      return `<div class="row ${cls}">
+        <div class="tile ${c.clan}">${logo(g.clan, "xs")}<span>${esc(g.clan)}</span></div>
+        <div class="tile ${c.type}">${TYPE_ICONS[g.type]} ${esc(g.type)}</div>
+        <div class="tile ${c.ratio}">${esc(g.ratio)}${c.arrow ? `<span class="arrow ${c.arrow}">${c.arrow === "up" ? "↑" : "↓"}</span>` : ""}</div>
       </div>`;
     })
     .join("");
   const empties = finished
     ? ""
-    : Array.from({ length: MAX_GUESSES - guesses.length }, () =>
-        `<div class="row empty"><div class="tile"></div><div class="tile"></div><div class="tile"></div></div>`
+    : Array.from({ length: MAX_GUESSES - guesses.length }, (_, n) =>
+        `<div class="row empty ${n === 0 ? "next" : ""}"><div class="tile"></div><div class="tile"></div><div class="tile"></div></div>`
       ).join("");
-  freshRow = false;
 
   const t = target;
+  const blur = finished ? 0 : [26, 18, 12, 7, 3][guesses.length] ?? 0;
+  const hint = (unlock, label, value) =>
+    finished || guesses.length >= unlock
+      ? `<div class="hint open"><span>${label}</span><b>${value}</b></div>`
+      : `<div class="hint"><span>${label}</span><b>🔒 ${unlock - guesses.length} more</b></div>`;
+  const hints = [
+    hint(2, "Class", `Class ${esc(t.cls)}`),
+    hint(4, "Clan starts with", esc(t.clan.replace(/^the\s+/i, "")[0].toUpperCase())),
+  ].join("");
   const form = finished
-    ? `<div class="reveal ${won(i) ? "win" : "lose"}">
-        <div class="muted">${won(i) ? `Got it in ${guesses.length}.` : "Out of guesses."}</div>
-        <div class="big">${esc(t.clan)}</div>
-        <div class="muted">${esc(t.type)} · ${esc(ratioBucket(t.ratio).label)} <span>(${esc(t.ratio)})</span></div>
+    ? `<div class="reveal glass ${won(i) ? "win" : "lose"}">
+        <div class="kicker">${won(i) ? `Solved in ${guesses.length}` : "Out of guesses"}</div>
+        <div class="big">${logo(t.clan, "md")}${esc(t.clan)}</div>
+        <div class="muted">${TYPE_ICONS[t.type]} ${esc(t.type)} · ${esc(ratioBucket(t.ratio).label)} <span>(${esc(t.ratio)})</span></div>
+        ${t.place ? `<a class="play" href="https://www.roblox.com/games/${encodeURIComponent(t.place)}" target="_blank" rel="noopener">▶ Play on Roblox</a>` : ""}
       </div>
-      <button class="btn primary wide" id="next">${i < 2 ? "Next base →" : "See results →"}</button>`
+      <button class="btn primary wide" id="next">${i < 2 ? "Next base" : "See results"} →</button>`
     : `<div class="field"><div class="k">Clan</div>
-        <div class="combo"><input id="clan" placeholder="Search clans" autocomplete="off" spellcheck="false"></div></div>
+        <div class="combo"><input id="clan" placeholder="Search clans…" autocomplete="off" spellcheck="false"></div></div>
       <div class="field"><div class="k">Type</div><div class="chips c3">${TYPES.map(
         (ty) => `<button class="chip ${draft.type === ty ? "sel" : ""} ${ruledTypes.has(ty) ? "ruled" : ""}" data-type="${ty}">
           <span class="ic">${TYPE_ICONS[ty]}</span>${ty}</button>`
       ).join("")}</div></div>
-      <div class="field"><div class="k">Ratio <span class="muted">(atk:def)</span></div><div class="chips c4">${RATIOS.map(
+      <div class="field"><div class="k">Ratio <em>attackers : defenders</em></div><div class="chips c4">${RATIOS.map(
         (r) => `<button class="chip ${draft.ratio === r.label ? "sel" : ""} ${ratioRuled(r) ? "ruled" : ""}" data-ratio="${r.label}">${r.label}</button>`
       ).join("")}</div></div>
-      <button class="btn primary wide" id="guess" disabled>Guess ${guesses.length + 1}/${MAX_GUESSES}</button>`;
+      <button class="btn primary wide" id="guess" disabled>Lock guess ${guesses.length + 1}/${MAX_GUESSES}</button>`;
 
   render(
     `<h2>Who owns this base?</h2>
-    <p class="sub">Base ${i + 1} of 3</p>
+    <p class="sub">Base ${i + 1} / 3</p>
     ${steps(results, i)}
-    <div class="target"><div class="k">Base</div><div class="v">${esc(t.base)}</div></div>
+    <div class="target glass hud ${t.thumb ? "has-thumb" : ""}">
+      <div class="scan">${
+        t.thumb
+          ? `<img class="thumb" src="/thumbs/${t.place}.webp" alt="" style="--blur:${prevBlur ?? blur}px" onerror="this.closest('.target').classList.remove('has-thumb');this.remove()">`
+          : ""
+      }</div>
+      <div class="tx"><div class="k">Target</div><div class="v" data-decode="${esc(t.base)}">${esc(t.base)}</div></div>
+    </div>
+    <div class="hints">${hints}</div>
     <div>${form}</div>
     <div class="board">
       <div class="head"><span>Clan</span><span>Type</span><span>Ratio</span></div>
       ${rows}${empties}
     </div>
-    <div class="legend"><span><i style="background:var(--green-d)"></i>Right</span>
-      <span><i style="background:var(--yellow-d)"></i>Same class</span>
-      <span>↑↓ Real ratio has more / fewer defenders</span></div>`,
-    animate
+    <div class="legend"><span><i style="background:var(--green)"></i>Right</span>
+      <span><i style="background:var(--amber)"></i>Same class</span>
+      <span>↑ ↓ More / fewer defenders</span></div>`,
+    animate,
+    dir
   );
 
+  if (fresh && finished && won(i)) setTimeout(() => confettiFrom($(".target"), 90, 1.1), 1000);
+  const img = $(".thumb");
+  if (img && prevBlur !== null && prevBlur !== blur) requestAnimationFrame(() => requestAnimationFrame(() => img.style.setProperty("--blur", `${blur}px`)));
+  prevBlur = finished ? null : blur;
+
   if (finished) {
-    $("#next").addEventListener("click", () => {
+    $("#next").addEventListener("click", async () => {
       state.showing = i + 1;
       save("bases", state);
-      renderBases(true);
+      await leave(1);
+      renderBases(true, 1);
     });
     return;
   }
@@ -413,8 +478,7 @@ function renderBases(animate) {
     state.guesses[i].push({ clan: draft.clan, type: draft.type, ratio: draft.ratio });
     save("bases", state);
     draft = { clan: null, type: null, ratio: null };
-    freshRow = true;
-    renderBases(false);
+    renderBases(false, 0, true);
   });
   sync();
 }
@@ -455,10 +519,18 @@ function mountCombo(root, items, classes, used, onPick) {
     list.innerHTML = matches
       .map(
         (n, k) => `<li class="${k === active ? "active" : ""} ${used.has(n) ? "used" : ""}" data-k="${k}">
-          <span>${highlight(n, q)}</span><span class="cls">Class ${[...classes[n]].join("/")}</span></li>`
+          <span class="nm">${logo(n, "xs")}<span>${highlight(n, q)}</span></span><span class="cls">${[...classes[n]].join("/")}</span></li>`
       )
       .join("");
-    list.querySelectorAll("li").forEach((li) => li.addEventListener("click", () => choose(matches[+li.dataset.k])));
+    list.querySelectorAll("li").forEach((li) => {
+      li.addEventListener("click", () => choose(matches[+li.dataset.k]));
+      li.addEventListener("mousemove", () => {
+        if (active === +li.dataset.k) return;
+        list.querySelector(".active")?.classList.remove("active");
+        li.classList.add("active");
+        active = +li.dataset.k;
+      });
+    });
     list.querySelector(".active")?.scrollIntoView({ block: "nearest" });
   };
 
@@ -485,18 +557,22 @@ function mountCombo(root, items, classes, used, onPick) {
   });
 }
 
-function renderBasesEnd(rounds, classes, state, results, animate) {
+function renderBasesEnd(rounds, classes, state, results, animate, dir) {
   const score = results.filter(Boolean).length;
-  const lines = basesLines(rounds, classes, state, results);
-  const verdict = ["Ouch.", "Rough.", "Solid.", "Perfect."][score];
-  const recap = rounds
-    .map(
-      (t, i) => `<div><span>${results[i] ? "✅" : "❌"} <b>${esc(t.base)}</b> <span class="muted">·</span> ${esc(t.clan)}</span>
-      <span class="muted">${esc(ratioBucket(t.ratio).label)}</span></div>`
-    )
-    .join("");
-  render(resultCard({ label: "Bases", score, max: 3, verdict, grid: lines.join("\n"), recap }), animate);
-  bindResult(`Clandle #${num} · Bases ${score}/3\n${lines.join("\n")}\n${SITE}`);
+  const lines = rounds.map((t, i) => {
+    const gs = state.guesses[i].map((g) => check(t, g, classes));
+    const emoji = gs.map((c) => (solved(c) ? "🟩" : [c.clan, c.type, c.ratio].includes("g") ? "🟨" : "⬛")).join("");
+    return { emoji, tail: `${results[i] ? gs.length : "X"}/${MAX_GUESSES}` };
+  });
+  const recap = rounds.map(
+    (t, i) => `<span>${results[i] ? "✅" : "❌"} <b>${esc(t.base)}</b> <span class="muted">·</span> ${logo(t.clan, "xs")}${esc(t.clan)}</span>
+      <span class="muted">${TYPE_ICONS[t.type]} ${esc(ratioBucket(t.ratio).label)}</span>`
+  );
+  render(resultCard({ label: "Bases", score, max: 3, verdict: VERDICTS[score], lines, recap }), animate, dir);
+  bindResult(`Clandle #${num} · Bases ${score}/3\n${lines.map((l) => `${l.emoji} ${l.tail}`).join("\n")}\n${SITE}`, {
+    celebrate: score === 3,
+    animate,
+  });
 }
 
 // ---------- Vote ----------
@@ -515,13 +591,13 @@ function voteSummary() {
   return { done: !!saved.voted, line: `Vote ${saved.pts ?? 0} pts` };
 }
 
-async function renderVote(animate) {
+async function renderVote(animate, dir = 0) {
   if (!voteCache) {
-    render(`<p class="sub" style="margin-top:40px">Loading…</p>`, false);
+    render(`<div class="loading"><i></i>Loading</div>`, false);
     try {
       voteCache = await (await fetch(`/api/vote?voter=${encodeURIComponent(voterId())}`)).json();
     } catch {
-      return render(`<p class="sub" style="margin-top:40px">Couldn't load votes.</p>`, false);
+      return render(`<div class="loading">Couldn't load votes</div>`, false);
     }
     animate = true;
   }
@@ -552,48 +628,40 @@ async function renderVote(animate) {
               <div class="bar"><div class="w" data-w="${pct(results.worst[name])}"></div><span>💀 ${pct(results.worst[name])}%</span></div>
             </div>`
           : "";
-      return `<button class="vote-card ${role}" data-name="${esc(name)}" ${disabled ? "disabled" : ""}>
-        <div class="rank">${icon}</div>
+      return `<button class="vote-card glass spot ${role}" data-name="${esc(name)}" ${disabled ? "disabled" : ""}>
+        ${role && step !== "done" ? `<span class="stamp ${role}">${role.toUpperCase()}</span>` : ""}
+        <div class="rank ${b.thumb ? "pic" : ""}" ${b.thumb ? `style="background-image:url('/thumbs/${b.place}.webp')"` : ""}><span>${icon}</span></div>
         <div class="body">
           <div class="name">${esc(b.base)}</div>
-          <div class="meta">${esc(b.clan)} · ${TYPE_ICONS[b.type] || ""} ${esc(b.type)} · ${esc(ratioBucket(b.ratio)?.label ?? "")}</div>
+          <div class="meta">${logo(b.clan, "xs")}${esc(b.clan)} · ${TYPE_ICONS[b.type] || ""} ${esc(b.type)} · ${esc(ratioBucket(b.ratio)?.label ?? "")}</div>
           ${bars}
         </div>
       </button>`;
     })
     .join("");
 
-  const heads = {
-    best: ["Which base is best?", "Tap one. Score by matching the crowd."],
-    worst: ["Which base is worst?", "Tap one."],
-    confirm: ["Lock it in?", "Votes can't be changed."],
-  };
-
   if (step === "done") {
     const pts = saved.pts;
     const top = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1])[0]?.[0];
-    const crowdBest = top(results.best);
-    const crowdWorst = top(results.worst);
-    const verdict = pts >= 70 ? "In sync with the crowd." : pts >= 40 ? "Mixed opinions." : "Hot take.";
-    const grid = `👑${mine.best === crowdBest ? "🟩" : "🟥"} 💀${mine.worst === crowdWorst ? "🟩" : "🟥"}`;
+    const verdict = pts >= 70 ? "In sync with the crowd." : pts >= 40 ? "Split opinions." : "Hot take.";
+    const emoji = `👑${mine.best === top(results.best) ? "🟩" : "🟥"}💀${mine.worst === top(results.worst) ? "🟩" : "🟥"}`;
     render(
       `<h2>Today's vote</h2>
-      <p class="sub">${results.total} vote${results.total === 1 ? "" : "s"} so far · points = % who agree</p>
-      <div class="vote-list done">${cards}</div>
+      <p class="sub">${results.total} vote${results.total === 1 ? "" : "s"} · points = % who agree</p>
+      <div class="vote-list done" style="margin-top:20px">${cards}</div>
       ${resultCard({
         label: "Vote",
         score: pts,
-        max: 0,
+        unit: "points",
         verdict,
-        grid,
-        extra: `<button class="btn" id="refresh" style="margin-bottom:8px">↻ Refresh results</button>`,
+        lines: [{ emoji }],
+        extra: `<button class="btn" id="refresh" style="margin-bottom:10px">↻ Refresh</button>`,
       })}`,
-      animate
+      animate,
+      dir
     );
-    requestAnimationFrame(() =>
-      requestAnimationFrame(() => $$(".bar > div").forEach((d) => (d.style.width = `${d.dataset.w}%`)))
-    );
-    bindResult(`Clandle #${num} · Vote ${pts} pts\n${grid}\n${SITE}`);
+    setTimeout(() => $$(".bar > div").forEach((d) => (d.style.width = `${d.dataset.w}%`)), animate ? 500 : 50);
+    bindResult(`Clandle #${num} · Vote ${pts} pts\n${emoji}\n${SITE}`, { celebrate: pts >= 70, animate });
     $("#refresh").addEventListener("click", () => {
       voteCache = null;
       renderVote(false);
@@ -601,19 +669,25 @@ async function renderVote(animate) {
     return;
   }
 
+  const heads = {
+    best: ["Which base is best?", "Pick 1 of 2"],
+    worst: ["Which base is worst?", "Pick 2 of 2"],
+    confirm: ["Lock it in?", "Votes are final"],
+  };
   render(
     `<h2>${heads[step][0]}</h2>
     <p class="sub">${heads[step][1]}</p>
-    ${steps([pick.best ? true : undefined, pick.worst ? true : undefined, undefined], step === "best" ? 0 : step === "worst" ? 1 : 2)}
+    ${steps([pick.best ? true : undefined, pick.worst ? true : undefined, undefined], { best: 0, worst: 1, confirm: 2 }[step])}
     <div class="vote-list">${cards}</div>
     ${
       step === "confirm"
-        ? `<div style="display:grid;gap:8px;margin-top:16px">
+        ? `<div class="vote-actions">
             <button class="btn primary wide" id="submit">Lock in vote</button>
             <button class="btn wide" id="redo">Start over</button></div>`
         : ""
     }`,
-    animate
+    animate,
+    dir
   );
 
   $$(".vote-card:not(:disabled)").forEach((btn) =>
@@ -621,7 +695,7 @@ async function renderVote(animate) {
       if (step === "best") saved.best = btn.dataset.name;
       else saved.worst = btn.dataset.name;
       save("vote", saved);
-      renderVote(true);
+      renderVote(false);
     })
   );
   $("#redo")?.addEventListener("click", () => {
@@ -641,6 +715,7 @@ async function renderVote(animate) {
       return toast(body.error || "Something went wrong.");
     }
     voteCache = body;
+    confetti(innerWidth / 2, innerHeight / 3, 40, 0.8);
     renderVote(true);
   });
 }
@@ -649,9 +724,11 @@ const summaries = { members: membersSummary, bases: basesSummary, vote: voteSumm
 
 // ---------- boot ----------
 
+render(`<div class="loading"><i></i>Loading</div>`, false);
 try {
   data = await (await fetch("/api/data")).json();
-  setMode(mode);
+  await sleep(350);
+  setMode(mode, true);
 } catch {
-  render(`<p class="sub" style="margin-top:40px">Couldn't load. Refresh to retry.</p>`, false);
+  render(`<div class="loading">Couldn't load. Refresh to retry.</div>`, false);
 }
