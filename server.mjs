@@ -1,0 +1,224 @@
+// Clandle server: static site, clan data with live member counts, and daily base votes.
+// No dependencies. State lives in DATA_DIR (mount a volume there).
+
+import { createServer } from "node:http";
+import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { createHash, randomBytes } from "node:crypto";
+import { dirname, join, normalize, extname } from "node:path";
+import { fileURLToPath } from "node:url";
+import { todayKey, votePuzzle, playableBases } from "./public/shared.js";
+
+const root = dirname(fileURLToPath(import.meta.url));
+const PORT = +process.env.PORT || 3000;
+const DATA_DIR = process.env.DATA_DIR || join(root, "state");
+const PUBLIC = join(root, "public");
+const REFRESH_MS = 6 * 3600 * 1000;
+const MAX_VOTES_PER_IP = 5;
+
+mkdirSync(DATA_DIR, { recursive: true });
+const countsPath = join(DATA_DIR, "counts.json");
+const votesPath = join(DATA_DIR, "votes.json");
+const saltPath = join(DATA_DIR, "salt");
+
+const readJson = (p, fallback) => (existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : fallback);
+function writeJson(p, value) {
+  writeFileSync(p + ".tmp", JSON.stringify(value));
+  renameSync(p + ".tmp", p);
+}
+
+if (!existsSync(saltPath)) writeFileSync(saltPath, randomBytes(16).toString("hex"));
+const salt = readFileSync(saltPath, "utf8");
+
+// ---------- bases + clans ----------
+
+function loadBases() {
+  const bases = [];
+  for (const raw of readFileSync(join(root, "data/bases.txt"), "utf8").split("\n")) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    const [cls, clan, base, ratio = "", type = ""] = line.split("|").map((s) => s.trim());
+    if (clan && base) bases.push({ cls, clan, base, ratio, type });
+  }
+  return playableBases(bases).map(({ r, ...b }) => b);
+}
+
+const bases = loadBases();
+const groupIds = JSON.parse(readFileSync(join(root, "data/groups.json"), "utf8"));
+let counts = readJson(countsPath, { updated: 0, groups: {} });
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchGroup(id) {
+  for (let i = 0; i < 5; i++) {
+    const res = await fetch(`https://groups.roblox.com/v1/groups/${id}`);
+    if (res.ok) return res.json();
+    if (res.status !== 429 && res.status < 500) throw new Error(`HTTP ${res.status}`);
+    await sleep(5000 * (i + 1));
+  }
+  throw new Error("rate limited");
+}
+
+async function refreshCounts() {
+  const groups = { ...counts.groups };
+  for (const [clan, id] of Object.entries(groupIds)) {
+    if (!id) continue;
+    try {
+      const g = await fetchGroup(id);
+      groups[clan] = { id, members: g.memberCount };
+    } catch (e) {
+      console.warn(`count refresh failed for ${clan}: ${e.message}`);
+    }
+    await sleep(1500);
+  }
+  counts = { updated: Date.now(), groups };
+  writeJson(countsPath, counts);
+  console.log(`member counts refreshed (${Object.keys(groups).length} clans)`);
+}
+
+async function refreshLoop() {
+  while (true) {
+    if (Date.now() - counts.updated > REFRESH_MS) {
+      await refreshCounts().catch((e) => console.error("refresh failed", e));
+    }
+    await sleep(15 * 60 * 1000);
+  }
+}
+
+function clanData() {
+  return Object.entries(counts.groups)
+    .filter(([clan, g]) => groupIds[clan] === g.id && g.members > 0)
+    .map(([name, g]) => ({ name, id: g.id, members: g.members }));
+}
+
+// ---------- votes ----------
+
+let votes = readJson(votesPath, {});
+let votesDirty = false;
+setInterval(() => {
+  if (!votesDirty) return;
+  votesDirty = false;
+  const keep = Object.keys(votes).sort().slice(-30);
+  votes = Object.fromEntries(keep.map((k) => [k, votes[k]]));
+  writeJson(votesPath, votes);
+}, 5000);
+
+function dayVotes(key) {
+  return (votes[key] ??= { voters: {}, ips: {} });
+}
+
+function tally(key) {
+  const day = votes[key];
+  const out = { total: 0, best: {}, worst: {} };
+  if (!day) return out;
+  for (const v of Object.values(day.voters)) {
+    out.total++;
+    out.best[v.best] = (out.best[v.best] || 0) + 1;
+    out.worst[v.worst] = (out.worst[v.worst] || 0) + 1;
+  }
+  return out;
+}
+
+function voteState(key, voter) {
+  return {
+    day: key,
+    options: votePuzzle(bases, key).map((b) => b.base),
+    results: tally(key),
+    mine: votes[key]?.voters[voter] || null,
+  };
+}
+
+// ---------- http ----------
+
+const MIME = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+};
+
+function send(res, status, body, type = "application/json") {
+  res.writeHead(status, {
+    "Content-Type": type,
+    "Cache-Control": type === "application/json" ? "no-store" : "public, max-age=300",
+  });
+  res.end(type === "application/json" ? JSON.stringify(body) : body);
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let data = "";
+    req.on("data", (c) => {
+      data += c;
+      if (data.length > 1024) reject(new Error("too large"));
+    });
+    req.on("end", () => resolve(data));
+    req.on("error", reject);
+  });
+}
+
+const clientIp = (req) =>
+  req.headers["cf-connecting-ip"] || req.socket.remoteAddress || "unknown";
+const hashed = (s) => createHash("sha256").update(salt + s).digest("hex").slice(0, 16);
+
+async function handle(req, res) {
+  const url = new URL(req.url, "http://x");
+  const path = url.pathname;
+
+  if (path === "/api/data" && req.method === "GET") {
+    return send(res, 200, { bases, clans: clanData() });
+  }
+
+  if (path === "/api/vote") {
+    const key = todayKey();
+    const voter = String(url.searchParams.get("voter") || "").slice(0, 64);
+    if (!voter) return send(res, 400, { error: "No voter." });
+
+    if (req.method === "GET") return send(res, 200, voteState(key, hashed(voter)));
+
+    if (req.method === "POST") {
+      let body;
+      try {
+        body = JSON.parse(await readBody(req));
+      } catch {
+        return send(res, 400, { error: "Bad request." });
+      }
+      const options = votePuzzle(bases, key).map((b) => b.base);
+      const { best, worst } = body || {};
+      if (!options.includes(best) || !options.includes(worst) || best === worst) {
+        return send(res, 400, { error: "Bad vote." });
+      }
+      const day = dayVotes(key);
+      const v = hashed(voter);
+      const ip = hashed(clientIp(req));
+      if (day.voters[v]) return send(res, 409, { error: "Already voted." });
+      if ((day.ips[ip] || 0) >= MAX_VOTES_PER_IP) return send(res, 429, { error: "Too many votes." });
+      day.voters[v] = { best, worst };
+      day.ips[ip] = (day.ips[ip] || 0) + 1;
+      votesDirty = true;
+      return send(res, 200, voteState(key, v));
+    }
+  }
+
+  if (path.startsWith("/api/")) return send(res, 404, { error: "Not found." });
+
+  const file = normalize(join(PUBLIC, path === "/" ? "index.html" : path));
+  if (!file.startsWith(PUBLIC)) return send(res, 404, "Not found.", "text/plain");
+  try {
+    const data = await readFile(file);
+    send(res, 200, data, MIME[extname(file)] || "application/octet-stream");
+  } catch {
+    send(res, 404, "Not found.", "text/plain");
+  }
+}
+
+createServer((req, res) =>
+  handle(req, res).catch((e) => {
+    console.error(e);
+    if (!res.headersSent) send(res, 500, { error: "Something went wrong." });
+  })
+).listen(PORT, () => console.log(`clandle on :${PORT}`));
+
+refreshLoop();
