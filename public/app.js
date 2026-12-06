@@ -1,5 +1,5 @@
 import {
-  todayKey, dayNumber, TYPES, RATIOS, ratioBucket, membersPuzzle, basesPuzzle,
+  todayKey, dayNumber, TYPES, RATIOS, ratioBucket, membersPuzzle, basesPuzzle, rng, shuffle,
 } from "./shared.js";
 import { confetti, confettiFrom, decode, countUp, fillRing, spotlight, sleep } from "./fx.js";
 
@@ -331,6 +331,14 @@ function basesSummary() {
   return { done: state.showing === 3, line: `Bases ${results.filter(Boolean).length}/3` };
 }
 
+// Two letters from the clan's name, never its first letter, same for everyone today.
+function containsLetters(clan, seed) {
+  const name = clan.replace(/^the\s+/i, "").toUpperCase();
+  const letters = [...new Set(name.replace(/[^A-Z0-9]/g, ""))].filter((c) => c !== name[0]);
+  const picked = shuffle(letters, rng(seed)).slice(0, 2);
+  return (picked.length ? picked : [name[0]]).join("  ·  ");
+}
+
 let draft = { clan: null, type: null, ratio: null };
 let draftRound = -1;
 let prevBlur = null; // blur shown before this render, so the picture can sharpen smoothly
@@ -391,7 +399,7 @@ function renderBases(animate, dir = 0, fresh = false) {
       ? `<div class="hint open"><span>${label}</span><b>${value}</b></div>`
       : `<div class="hint"><span>${label}</span><b>🔒 ${unlock - guesses.length} more</b></div>`;
   const hints = [
-    hint(4, "Clan starts with", esc(t.clan.replace(/^the\s+/i, "")[0].toUpperCase())),
+    hint(3, "Clan name contains", esc(containsLetters(t.clan, `${key}:${i}`))),
   ].join("");
   const form = finished
     ? `<div class="reveal glass ${won(i) ? "win" : "lose"}">
