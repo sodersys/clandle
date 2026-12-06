@@ -803,6 +803,55 @@ function renderVoteEnd(rounds, results, mine, crowd, saved, animate, dir) {
 
 // ---------- Results ----------
 
+// Reports today's Members/Bases scores (first report sticks) and gets everyone's stats back.
+async function loadStats(members, bases) {
+  try {
+    const res = await fetch(`/api/stats?voter=${encodeURIComponent(voterId())}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ members, bases }),
+    });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+// Bar chart of how many players landed in each bucket; yours is lit.
+function spark(counts, mine, labels = []) {
+  const max = Math.max(1, ...counts);
+  return `<div class="spark" style="--cols:${counts.length}">${counts
+    .map(
+      (c, i) => `<div class="col ${i === mine ? "me" : ""}" title="${c} player${c === 1 ? "" : "s"}">
+        <i style="--h:${Math.max(c ? 6 : 2, (100 * c) / max)}%;--n:${i}"></i>${labels[i] !== undefined ? `<span>${labels[i]}</span>` : ""}</div>`
+    )
+    .join("")}</div>`;
+}
+
+function statsPanel(stats, me) {
+  if (!stats?.players) return "";
+  const bucket = (x) => Math.min(9, Math.floor(x / 10));
+  const beat =
+    stats.players < 2 ? `<b>First</b><span>to finish today</span>` : `<b>${stats.beat ?? 0}%</b><span>of players beaten</span>`;
+  const row = (g, mine, avg, unit, counts, idx, labels) => `<div class="st-row">
+      <span class="ic">${MODE_ICONS[g]}</span>
+      <div class="st-main"><div class="st-top"><span class="nm">${MODE_NAMES[g]}</span>
+        <span class="vs-avg"><b>${mine}${unit}</b> · avg ${avg}${unit}</span></div>
+        ${spark(counts, idx, labels)}</div>
+    </div>`;
+  return `<aside class="stats glass">
+    <div class="k">Today · ${stats.players} player${stats.players === 1 ? "" : "s"}</div>
+    <div class="beat">${beat}</div>
+    <div class="st-hist">
+      <div class="st-top"><span class="nm">Total</span><span class="vs-avg"><b>${me.total}</b> · avg ${Math.round(stats.avg.total)}</span></div>
+      ${spark(stats.spread.total, bucket(me.total), ["0", "", "", "", "", "50", "", "", "", "100"])}
+    </div>
+    ${row("members", me.members, stats.avg.members, "/3", stats.spread.members, me.members, ["0", "1", "2", "3"])}
+    ${row("bases", me.bases, stats.avg.bases, "/3", stats.spread.bases, me.bases, ["0", "1", "2", "3"])}
+    ${row("vote", me.vote, Math.round(stats.avg.vote), "", stats.spread.vote, bucket(me.vote))}
+  </aside>`;
+}
+
 async function renderResults(animate, dir = 0) {
   if (!voteCache) render(`<div class="loading"><i></i>Tallying</div>`, false);
   try {
@@ -814,6 +863,8 @@ async function renderResults(animate, dir = 0) {
 
   const m = membersSummary();
   const b = basesSummary();
+  const stats = await loadStats(m.score, b.score);
+  if (mode !== "results") return;
   const v = voteSummary();
   const total = Math.round(((100 * m.score) / 3 + (100 * b.score) / 3 + v.pts) / 3);
   const verdict =
@@ -841,7 +892,7 @@ async function renderResults(animate, dir = 0) {
   ].join("\n");
 
   render(
-    `<div class="result final glass">
+    `<div class="final-wrap"><div class="result final glass">
       <div class="k">Day #${num} complete</div>
       <div class="ring" data-pct="${total}">
         <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" pathLength="100"/>
@@ -852,11 +903,12 @@ async function renderResults(animate, dir = 0) {
       <div class="stages">${rows}</div>
       <div class="actions"><button class="btn primary wide" id="share">Share result</button></div>
       <div class="next">Next puzzle in<b id="countdown">${untilReset()}</b></div>
-    </div>`,
+    </div>${statsPanel(stats, { members: m.score, bases: b.score, vote: v.pts, total })}</div>`,
     animate,
     dir
   );
   bindResult({ celebrate: total >= 60, animate });
+  requestAnimationFrame(() => requestAnimationFrame(() => $$(".spark i").forEach((el) => el.classList.add("grow"))));
   $("#share").addEventListener("click", () => share(text));
   tick = setInterval(() => {
     const el = document.getElementById("countdown");

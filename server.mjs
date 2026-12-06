@@ -278,8 +278,16 @@ function dayStats(key, me) {
     avg: { members: avg("members"), bases: avg("bases"), vote: avg("vote"), total: avg("total") },
     spread: { members: spread("members", 4), bases: spread("bases", 4), vote: spread("vote", 10), total: spread("total", 10) },
     mine,
-    // Share of other players you scored above.
-    beat: mine && n > 1 ? Math.round((100 * players.filter((p) => p.total < mine.total).length) / (n - 1)) : null,
+    // Share of other players you scored above; a tie counts as half (you're in the pool, so drop one tie).
+    beat:
+      mine && n > 1
+        ? Math.round(
+            (100 *
+              (players.filter((p) => p.total < mine.total).length +
+                (players.filter((p) => p.total === mine.total).length - 1) / 2)) /
+              (n - 1)
+          )
+        : null,
   };
 }
 
