@@ -200,8 +200,17 @@ const VERDICTS = ["Ouch.", "Rough day.", "Solid.", "Flawless!"];
 // Clan logo <img>, or "" when the clan has none. Broken images remove themselves.
 function logo(clan, cls = "") {
   const id = data.logos?.[clan];
-  return id ? `<img class="clogo ${cls}" src="/logos/${id}.png" alt="" loading="lazy" onerror="this.remove()">` : "";
+  return id ? `<img class="clogo ${cls}" src="/logos/${id}.png" alt="" loading="lazy">` : "";
 }
+
+// Broken logos and thumbnails remove themselves. Error events don't bubble, so
+// listen in the capture phase; inline onerror would be blocked by the CSP.
+document.addEventListener("error", (e) => {
+  const img = e.target;
+  if (!(img instanceof HTMLImageElement) || !img.matches(".clogo, .thumb")) return;
+  if (img.matches(".thumb")) img.closest(".target")?.classList.remove("has-thumb");
+  img.remove();
+}, true);
 
 // ---------- Members ----------
 
@@ -461,7 +470,7 @@ function renderBases(animate, dir = 0, fresh = false) {
     <div class="target glass hud ${t.thumb ? "has-thumb" : ""}">
       <div class="scan">${
         t.thumb
-          ? `<img class="thumb" src="/thumbs/${t.place}.webp" alt="" style="--blur:${prevBlur ?? blur}px" onerror="this.closest('.target').classList.remove('has-thumb');this.remove()">`
+          ? `<img class="thumb" src="/thumbs/${t.place}.webp" alt="" style="--blur:${prevBlur ?? blur}px">`
           : ""
       }</div>
       <div class="tx"><div class="k">Target</div><div class="v" data-decode="${esc(t.base)}">${esc(t.base)}</div></div>
