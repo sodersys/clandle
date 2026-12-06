@@ -16,8 +16,8 @@ Member counts are fetched by the server every 6 hours. Votes and counts are stor
 ## Run
 
 ```sh
-node server.mjs                 # http://localhost:3000
-docker compose up -d --build    # binds 127.0.0.1:3000, state in a named volume
+node server.mjs                 # http://localhost:8030
+scripts/deploy.sh               # build, upload to sataria, restart
 ```
 
-Point the Cloudflare tunnel at `http://localhost:3000`. The server reads `CF-Connecting-IP` to limit votes per IP.
+Tunnel route: clandle.men -> `http://clandle:8030`. The server reads `CF-Connecting-IP` to limit votes per IP.

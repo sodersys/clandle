@@ -2,3 +2,4 @@
 state
 scripts
 *.md
+docker-compose.yml

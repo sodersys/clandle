@@ -1,11 +1,8 @@
+# Local run only. Production runs in the sataria stack (see scripts/deploy.sh).
 services:
   clandle:
     build: .
-    restart: unless-stopped
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:8030:8030"
     volumes:
-      - clandle-state:/state
-
-volumes:
-  clandle-state:
+      - ./state:/state
