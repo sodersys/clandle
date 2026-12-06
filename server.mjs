@@ -215,14 +215,18 @@ function dayVotes(key) {
   return (votes[key] ??= { voters: {}, ips: {} });
 }
 
+const voteRounds = (key) => votePuzzle(bases, key).map((pair) => pair.map((b) => b.base));
+
+// Per round: how many picked each base.
 function tally(key) {
-  const day = votes[key];
-  const out = { total: 0, best: {}, worst: {} };
-  if (!day) return out;
-  for (const v of Object.values(day.voters)) {
-    out.total++;
-    out.best[v.best] = (out.best[v.best] || 0) + 1;
-    out.worst[v.worst] = (out.worst[v.worst] || 0) + 1;
+  const out = voteRounds(key).map((pair) => ({ total: 0, counts: Object.fromEntries(pair.map((n) => [n, 0])) }));
+  for (const v of Object.values(votes[key]?.voters || {})) {
+    (v.picks || []).forEach((p, i) => {
+      if (p && out[i] && p in out[i].counts) {
+        out[i].counts[p]++;
+        out[i].total++;
+      }
+    });
   }
   return out;
 }
@@ -230,9 +234,9 @@ function tally(key) {
 function voteState(key, voter) {
   return {
     day: key,
-    options: votePuzzle(bases, key).map((b) => b.base),
+    rounds: voteRounds(key),
     results: tally(key),
-    mine: votes[key]?.voters[voter] || null,
+    mine: votes[key]?.voters[voter]?.picks || [null, null, null],
   };
 }
 
@@ -310,18 +314,20 @@ async function handle(req, res) {
       } catch {
         return send(res, 400, { error: "Bad request." });
       }
-      const options = votePuzzle(bases, key).map((b) => b.base);
-      const { best, worst } = body || {};
-      if (!options.includes(best) || !options.includes(worst) || best === worst) {
-        return send(res, 400, { error: "Bad vote." });
-      }
+      const { round, pick } = body || {};
+      const pair = Number.isInteger(round) ? voteRounds(key)[round] : null;
+      if (!pair || !pair.includes(pick)) return send(res, 400, { error: "Bad vote." });
       const day = dayVotes(key);
       const v = hashed(voter);
-      const ip = hashed(clientIp(req));
-      if (day.voters[v]) return send(res, 409, { error: "Already voted." });
-      if ((day.ips[ip] || 0) >= MAX_VOTES_PER_IP) return send(res, 429, { error: "Too many votes." });
-      day.voters[v] = { best, worst };
-      day.ips[ip] = (day.ips[ip] || 0) + 1;
+      let rec = day.voters[v];
+      if (!rec?.picks) {
+        const ip = hashed(clientIp(req));
+        if ((day.ips[ip] || 0) >= MAX_VOTES_PER_IP) return send(res, 429, { error: "Too many votes." });
+        day.ips[ip] = (day.ips[ip] || 0) + 1;
+        rec = day.voters[v] = { picks: [null, null, null] };
+      }
+      if (rec.picks[round]) return send(res, 409, { error: "Already voted." });
+      rec.picks[round] = pick;
       votesDirty = true;
       return send(res, 200, voteState(key, v));
     }

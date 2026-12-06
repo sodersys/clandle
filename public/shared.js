@@ -1,7 +1,8 @@
 // Shared by the browser and the server: daily seeding, ratio parsing, puzzle picks.
 
 export const EPOCH = "2026-12-05";
-export const TYPES = ["Fairzone", "Base", "Swords"];
+// Gun bases only; sword bases are left out of every mode.
+export const TYPES = ["Fairzone", "Base"];
 
 export function todayKey(date = new Date()) {
   return date.toISOString().slice(0, 10);
@@ -91,13 +92,18 @@ export function basesPuzzle(bases, key = todayKey()) {
   return shuffle(playableBases(bases), rng(`bases:${key}`)).slice(0, 3);
 }
 
-// Vote mode: 3 bases to rank, each from a different clan.
+// Vote mode: 3 head-to-head pairs, each between two different clans' bases.
 export function votePuzzle(bases, key = todayKey()) {
-  const picks = [];
-  for (const b of shuffle(playableBases(bases), rng(`vote:${key}`))) {
-    if (picks.some((p) => p.clan === b.clan)) continue;
-    picks.push(b);
-    if (picks.length === 3) break;
+  const pool = shuffle(playableBases(bases), rng(`vote:${key}`));
+  const used = new Set();
+  const rounds = [];
+  for (const a of pool) {
+    if (rounds.length === 3) break;
+    if (used.has(a.base)) continue;
+    const b = pool.find((x) => x !== a && !used.has(x.base) && x.clan !== a.clan);
+    if (!b) continue;
+    used.add(a.base).add(b.base);
+    rounds.push([a, b]);
   }
-  return picks;
+  return rounds;
 }

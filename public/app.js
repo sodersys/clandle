@@ -5,8 +5,10 @@ import { confetti, confettiFrom, decode, countUp, fillRing, spotlight, sleep } f
 
 const SITE = "clandle.men";
 const MAX_GUESSES = 5;
-const MODES = ["members", "bases", "vote"];
-const MODE_NAMES = { members: "Members", bases: "Bases", vote: "Vote" };
+const GAMES = ["members", "bases", "vote"];
+const MODES = [...GAMES, "results"];
+const MODE_NAMES = { members: "Members", bases: "Bases", vote: "Vote", results: "Results" };
+const MODE_ICONS = { members: "👥", bases: "🏰", vote: "🗳️" };
 const TYPE_ICONS = { Fairzone: "⚖️", Base: "🏰", Swords: "⚔️" };
 const key = todayKey();
 const num = dayNumber(key);
@@ -102,11 +104,15 @@ function untilReset() {
 
 let data;
 let mode = MODES.includes(location.hash.slice(1)) ? location.hash.slice(1) : "members";
-const renderers = { members: renderMembers, bases: renderBases, vote: renderVote };
+const renderers = { members: renderMembers, bases: renderBases, vote: renderVote, results: renderResults };
+
+// The day is played in order: Members, Bases, Vote, then Results.
+const currentStage = () => GAMES.find((m) => !summaries[m]().done) ?? "results";
+const canOpen = (m) => m === currentStage() || (GAMES.includes(m) && summaries[m]().done);
 
 let switching = false;
 async function setMode(m, first = false) {
-  if (switching) return;
+  if (switching || !canOpen(m)) return;
   const dir = first ? 0 : Math.sign(MODES.indexOf(m) - MODES.indexOf(mode));
   mode = m;
   history.replaceState(null, "", `#${m}`);
@@ -121,17 +127,21 @@ async function setMode(m, first = false) {
 
 function updateNav() {
   nav.style.setProperty("--i", MODES.indexOf(mode));
-  nav.querySelectorAll("button").forEach((b) => {
+  nav.querySelectorAll("button").forEach((b, n) => {
     const m = b.dataset.mode;
+    const done = data && GAMES.includes(m) && summaries[m]().done;
+    const open = data && canOpen(m);
     b.classList.toggle("active", m === mode);
-    const done = data && summaries[m]().done;
-    b.innerHTML = `${MODE_NAMES[m]}${done ? '<span class="dot"></span>' : ""}`;
+    b.classList.toggle("locked", !open);
+    b.classList.toggle("done", !!done);
+    b.disabled = !open;
+    b.innerHTML = `<span class="num">${done ? "✓" : m === "results" ? "★" : open ? n + 1 : "🔒"}</span>${MODE_NAMES[m]}`;
   });
 }
 nav.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => b.dataset.mode !== mode && setMode(b.dataset.mode)));
 addEventListener("hashchange", () => {
   const m = location.hash.slice(1);
-  if (data && MODES.includes(m) && m !== mode) setMode(m);
+  if (data && MODES.includes(m) && m !== mode && canOpen(m)) setMode(m);
 });
 
 // ---------- result screen ----------
@@ -146,11 +156,13 @@ function emojiGrid(lines) {
     .join("");
 }
 
+function continueLabel() {
+  const next = currentStage();
+  return next === "results" ? "See final results" : `Continue: ${MODE_NAMES[next]}`;
+}
+
+// Recap of a finished game, opened again from the progress bar.
 function resultCard({ label, score, max, unit, verdict, lines, recap = [], extra = "" }) {
-  const others = MODES.filter((m) => m !== mode)
-    .map((m) => `<button class="btn" data-go="${m}">${summaries[m]().done ? "✓" : "▶"} ${MODE_NAMES[m]}</button>`)
-    .join("");
-  const allDone = MODES.every((m) => summaries[m]().done);
   const pct = max ? (100 * score) / max : score;
   return `<div class="result glass">
     <div class="k">${esc(label)} · Day #${num}</div>
@@ -163,16 +175,11 @@ function resultCard({ label, score, max, unit, verdict, lines, recap = [], extra
     ${lines?.length ? `<div class="emojis">${emojiGrid(lines)}</div>` : ""}
     ${recap.length ? `<div class="recap">${recap.map((r, n) => `<div style="--n:${n}">${r}</div>`).join("")}</div>` : ""}
     ${extra}
-    <div class="actions">
-      <button class="btn primary wide" id="share">Share result</button>
-      ${allDone ? `<button class="btn wide" id="share-all">Share all 3</button>` : ""}
-    </div>
-    <div class="more">${others}</div>
-    <div class="next">Next puzzle in<b id="countdown">${untilReset()}</b></div>
+    <div class="actions"><button class="btn primary wide" data-go="${currentStage()}">${continueLabel()} →</button></div>
   </div>`;
 }
 
-function bindResult(text, { celebrate = false, animate = true } = {}) {
+function bindResult({ celebrate = false, animate = true } = {}) {
   const ring = $(".ring");
   const val = $(".ring [data-count]");
   if (animate) {
@@ -184,15 +191,7 @@ function bindResult(text, { celebrate = false, animate = true } = {}) {
     ring.querySelector(".fill").style.transition = "none";
     fillRing(ring, +ring.dataset.pct);
   }
-  $("#share")?.addEventListener("click", () => share(text));
-  $("#share-all")?.addEventListener("click", () =>
-    share(`Clandle #${num}\n${MODES.map((m) => summaries[m]().line).join("\n")}\n${SITE}`)
-  );
   $$("[data-go]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.go)));
-  tick = setInterval(() => {
-    const el = document.getElementById("countdown");
-    if (el) el.textContent = untilReset();
-  }, 1000);
 }
 
 const VERDICTS = ["Ouch.", "Rough day.", "Solid.", "Flawless!"];
@@ -221,7 +220,7 @@ function membersState() {
 function membersSummary() {
   const { state, results } = membersState();
   const score = results.filter(Boolean).length;
-  return { done: !!state.finished, line: `Members ${score}/3 ${results.map((r) => (r ? "🟩" : "🟥")).join("")}` };
+  return { done: !!state.finished, score, emoji: results.map((r) => (r ? "🟩" : "🟥")).join("") };
 }
 
 function renderMembers(animate, dir = 0, justPicked = false) {
@@ -254,7 +253,7 @@ function renderMembers(animate, dir = 0, justPicked = false) {
     ${steps(results, showing)}
     <div class="pair">${card(pair[0], 0)}${card(pair[1], 1)}<div class="vs">VS</div></div>
     <div class="after">${
-      answered ? `<button class="btn primary" id="next">${showing < 2 ? "Next round" : "See results"} →</button>` : ""
+      answered ? `<button class="btn primary" id="next">${showing < 2 ? "Next round" : "Continue: Bases"} →</button>` : ""
     }</div>`,
     animate,
     dir
@@ -275,8 +274,12 @@ function renderMembers(animate, dir = 0, justPicked = false) {
     })
   );
   $("#next")?.addEventListener("click", async () => {
-    if (showing === 2) state.finished = true;
-    else state.showing = showing + 1;
+    if (showing === 2) {
+      state.finished = true;
+      save("members", state);
+      return setMode(currentStage());
+    }
+    state.showing = showing + 1;
     save("members", state);
     await leave(1);
     renderMembers(true, 1);
@@ -292,7 +295,7 @@ function renderMembersEnd(rounds, results, animate, dir) {
   });
   const emoji = results.map((r) => (r ? "🟩" : "🟥")).join("");
   render(resultCard({ label: "Members", score, max: 3, verdict: VERDICTS[score], lines: [{ emoji }], recap }), animate, dir);
-  bindResult(`Clandle #${num} · Members ${score}/3\n${emoji}\n${SITE}`, { celebrate: score === 3, animate });
+  bindResult({ animate });
 }
 
 // ---------- Bases ----------
@@ -326,9 +329,22 @@ function basesState() {
   return { rounds, classes, state, won, done, results };
 }
 
+function basesLines({ rounds, classes, state, results }) {
+  return rounds.map((t, i) => {
+    const gs = state.guesses[i].map((g) => check(t, g, classes));
+    const emoji = gs.map((c) => (solved(c) ? "🟩" : [c.clan, c.type, c.ratio].includes("g") ? "🟨" : "⬛")).join("");
+    return { emoji, tail: `${results[i] ? gs.length : "X"}/${MAX_GUESSES}` };
+  });
+}
+
 function basesSummary() {
-  const { state, results } = basesState();
-  return { done: state.showing === 3, line: `Bases ${results.filter(Boolean).length}/3` };
+  const st = basesState();
+  return {
+    done: st.state.showing === 3,
+    score: st.results.filter(Boolean).length,
+    emoji: st.results.map((r) => (r ? "🟩" : "🟥")).join(""),
+    lines: basesLines(st),
+  };
 }
 
 // Two letters from the clan's name, never its first letter, same for everyone today.
@@ -341,6 +357,9 @@ function containsLetters(clan, seed) {
 
 let draft = { clan: null, type: null, ratio: null };
 let draftRound = -1;
+
+const pickedHtml = (c) =>
+  c ? `${logo(c, "md")}<span>${esc(c)}</span>` : `<span class="muted">Pick a clan from the list →</span>`;
 let prevBlur = null; // blur shown before this render, so the picture can sharpen smoothly
 
 function renderBases(animate, dir = 0, fresh = false) {
@@ -401,17 +420,18 @@ function renderBases(animate, dir = 0, fresh = false) {
   const hints = [
     hint(3, "Clan name contains", esc(containsLetters(t.clan, `${key}:${i}`))),
   ].join("");
-  const form = finished
-    ? `<div class="reveal glass ${won(i) ? "win" : "lose"}">
+  const clans = Object.keys(classes).sort((a, b) => a.localeCompare(b));
+  const reveal = `<div class="reveal glass ${won(i) ? "win" : "lose"}">
         <div class="kicker">${won(i) ? `Solved in ${guesses.length}` : "Out of guesses"}</div>
         <div class="big">${logo(t.clan, "md")}${esc(t.clan)}</div>
         <div class="muted">${TYPE_ICONS[t.type]} ${esc(t.type)} · ${esc(ratioBucket(t.ratio).label)} <span>(${esc(t.ratio)})</span></div>
         ${t.place ? `<a class="play" href="https://www.roblox.com/games/${encodeURIComponent(t.place)}" target="_blank" rel="noopener">▶ Play on Roblox</a>` : ""}
       </div>
-      <button class="btn primary wide" id="next">${i < 2 ? "Next base" : "See results"} →</button>`
-    : `<div class="field"><div class="k">Clan</div>
-        <div class="combo"><input id="clan" placeholder="Search clans…" autocomplete="off" spellcheck="false"></div></div>
-      <div class="field"><div class="k">Type</div><div class="chips c3">${TYPES.map(
+      <button class="btn primary wide" id="next">${i < 2 ? "Next base" : "Continue: Vote"} →</button>`;
+  const form = `<div class="field clan-field"><div class="k">Clan</div>
+        <div class="combo"><input id="clan" placeholder="Search clans…" autocomplete="off" spellcheck="false"></div>
+        <div class="clan-pick" id="picked">${pickedHtml(draft.clan)}</div></div>
+      <div class="field"><div class="k">Type</div><div class="chips c${TYPES.length}">${TYPES.map(
         (ty) => `<button class="chip ${draft.type === ty ? "sel" : ""} ${ruledTypes.has(ty) ? "ruled" : ""}" data-type="${ty}">
           <span class="ic">${TYPE_ICONS[ty]}</span>${ty}</button>`
       ).join("")}</div></div>
@@ -420,8 +440,21 @@ function renderBases(animate, dir = 0, fresh = false) {
       ).join("")}</div></div>
       <button class="btn primary wide" id="guess" disabled>Lock guess ${guesses.length + 1}/${MAX_GUESSES}</button>`;
 
+  const side = `<aside class="clan-side glass">
+      <div class="side-head"><span>Clans</span><em>${clans.length}</em></div>
+      <input id="side-q" class="side-q" placeholder="Filter clans…" autocomplete="off" spellcheck="false">
+      <ul class="side-list">${clans
+        .map(
+          (n) => `<li data-clan="${esc(n)}" class="${usedClans.has(n) ? "used" : ""} ${draft.clan === n ? "sel" : ""}">
+            ${logo(n, "xs")}<span class="nm">${esc(n)}</span><span class="cls">${[...classes[n]].join("/")}</span></li>`
+        )
+        .join("")}</ul>
+    </aside>`;
+
   render(
-    `<h2>Who owns this base?</h2>
+    `<div class="bases-grid ${finished ? "finished" : ""}">
+    <section class="b-left">
+    <h2>Who owns this base?</h2>
     <p class="sub">Base ${i + 1} / 3</p>
     ${steps(results, i)}
     <div class="target glass hud ${t.thumb ? "has-thumb" : ""}">
@@ -433,14 +466,20 @@ function renderBases(animate, dir = 0, fresh = false) {
       <div class="tx"><div class="k">Target</div><div class="v" data-decode="${esc(t.base)}">${esc(t.base)}</div></div>
     </div>
     <div class="hints">${hints}</div>
-    <div>${form}</div>
+    ${finished ? reveal : ""}
+    </section>
+    <section class="b-mid">
+    ${finished ? "" : form}
     <div class="board">
       <div class="head"><span>Clan</span><span>Type</span><span>Ratio</span></div>
       ${rows}${empties}
     </div>
     <div class="legend"><span><i style="background:var(--green)"></i>Right</span>
       <span><i style="background:var(--amber)"></i>Same class</span>
-      <span>↑ ↓ More / fewer defenders</span></div>`,
+      <span>↑ ↓ More / fewer defenders</span></div>
+    </section>
+    ${finished ? "" : side}
+    </div>`,
     animate,
     dir
   );
@@ -454,18 +493,36 @@ function renderBases(animate, dir = 0, fresh = false) {
     $("#next").addEventListener("click", async () => {
       state.showing = i + 1;
       save("bases", state);
+      if (i === 2) return setMode(currentStage());
       await leave(1);
       renderBases(true, 1);
     });
     return;
   }
 
-  const clans = Object.keys(classes).sort((a, b) => a.localeCompare(b));
   const guessBtn = $("#guess");
   const sync = () => (guessBtn.disabled = !(draft.clan && draft.type && draft.ratio));
-  mountCombo($(".combo"), clans, classes, usedClans, (c) => {
+  // The combo (phones) and the side list (desktop) share one selection.
+  const setClan = (c, fromCombo = false) => {
     draft.clan = c;
+    $("#picked").innerHTML = pickedHtml(c);
+    $$(".side-list li").forEach((li) => li.classList.toggle("sel", li.dataset.clan === c));
+    if (!fromCombo) {
+      $("#clan").value = c || "";
+      $("#clan").classList.toggle("ok", !!c);
+    }
     sync();
+  };
+  mountCombo($(".combo"), clans, classes, usedClans, (c) => setClan(c, true));
+  $$(".side-list li").forEach((li) => li.addEventListener("click", () => setClan(li.dataset.clan)));
+  $("#side-q").addEventListener("input", (e) => {
+    const q = e.target.value.trim().toLowerCase();
+    $$(".side-list li").forEach((li) => (li.hidden = !li.dataset.clan.toLowerCase().includes(q)));
+  });
+  $("#side-q").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const first = [...$$(".side-list li")].find((li) => !li.hidden);
+    if (first) setClan(first.dataset.clan);
   });
   $$("[data-type]").forEach((b) =>
     b.addEventListener("click", () => {
@@ -566,43 +623,53 @@ function mountCombo(root, items, classes, used, onPick) {
 
 function renderBasesEnd(rounds, classes, state, results, animate, dir) {
   const score = results.filter(Boolean).length;
-  const lines = rounds.map((t, i) => {
-    const gs = state.guesses[i].map((g) => check(t, g, classes));
-    const emoji = gs.map((c) => (solved(c) ? "🟩" : [c.clan, c.type, c.ratio].includes("g") ? "🟨" : "⬛")).join("");
-    return { emoji, tail: `${results[i] ? gs.length : "X"}/${MAX_GUESSES}` };
-  });
+  const lines = basesLines({ rounds, classes, state, results });
   const recap = rounds.map(
     (t, i) => `<span>${results[i] ? "✅" : "❌"} <b>${esc(t.base)}</b> <span class="muted">·</span> ${logo(t.clan, "xs")}${esc(t.clan)}</span>
       <span class="muted">${TYPE_ICONS[t.type]} ${esc(ratioBucket(t.ratio).label)}</span>`
   );
   render(resultCard({ label: "Bases", score, max: 3, verdict: VERDICTS[score], lines, recap }), animate, dir);
-  bindResult(`Clandle #${num} · Bases ${score}/3\n${lines.map((l) => `${l.emoji} ${l.tail}`).join("\n")}\n${SITE}`, {
-    celebrate: score === 3,
-    animate,
-  });
+  bindResult({ animate });
 }
 
 // ---------- Vote ----------
+// 3 rounds of base vs base. Points = share of voters who picked the same base.
 
 let voteCache;
+const voteUrl = () => `/api/vote?voter=${encodeURIComponent(voterId())}`;
+const roundPct = (r, name) => (r.total ? Math.round((100 * (r.counts[name] || 0)) / r.total) : 0);
+const withCrowd = (r, name) => (r.counts[name] || 0) * 2 >= r.total;
 
-function votePoints(v) {
-  const { results, mine } = v;
-  if (!mine || !results.total) return 0;
-  const pct = (n) => (100 * (n || 0)) / results.total;
-  return Math.round((pct(results.best[mine.best]) + pct(results.worst[mine.worst])) / 2);
+function votePoints({ results, mine }) {
+  const scored = mine.map((p, i) => (p ? roundPct(results[i], p) : null)).filter((x) => x !== null);
+  return scored.length ? Math.round(scored.reduce((a, b) => a + b, 0) / scored.length) : 0;
+}
+
+const voteEmoji = ({ results, mine }) => mine.map((p, i) => (!p ? "" : withCrowd(results[i], p) ? "🟩" : "🟥")).join("");
+
+// Points move as more people vote, so keep the latest seen.
+function rememberVote(v) {
+  if (!v?.mine) return;
+  const saved = load("vote", {});
+  Object.assign(saved, { pts: votePoints(v), emoji: voteEmoji(v) });
+  save("vote", saved);
 }
 
 function voteSummary() {
   const saved = load("vote", {});
-  return { done: !!saved.voted, line: `Vote ${saved.pts ?? 0} pts` };
+  return { done: !!saved.finished, pts: saved.pts ?? 0, emoji: saved.emoji ?? "" };
 }
 
-async function renderVote(animate, dir = 0) {
+async function loadVotes() {
+  voteCache = await (await fetch(voteUrl())).json();
+  rememberVote(voteCache);
+}
+
+async function renderVote(animate, dir = 0, justPicked = false) {
   if (!voteCache) {
     render(`<div class="loading"><i></i>Loading</div>`, false);
     try {
-      voteCache = await (await fetch(`/api/vote?voter=${encodeURIComponent(voterId())}`)).json();
+      await loadVotes();
     } catch {
       return render(`<div class="loading">Couldn't load votes</div>`, false);
     }
@@ -610,121 +677,190 @@ async function renderVote(animate, dir = 0) {
   }
   if (mode !== "vote") return;
 
-  const { options, results, mine } = voteCache;
+  const { rounds, results, mine } = voteCache;
+  if (rounds.length < 3) return render(`<div class="loading">Not enough bases yet</div>`, animate);
   const byName = Object.fromEntries(data.bases.map((b) => [b.base, b]));
+  const base = (name) => byName[name] || { base: name, clan: "?", type: "", ratio: "" };
   const saved = load("vote", {});
-  if (mine) {
-    saved.voted = true;
-    saved.pts = votePoints(voteCache);
-    save("vote", saved);
-  }
-  const pick = mine || saved;
-  const step = mine ? "done" : !pick.best ? "best" : !pick.worst ? "worst" : "confirm";
-  const pct = (n) => (results.total ? Math.round((100 * (n || 0)) / results.total) : 0);
+  const crowd = mine.map((p, i) => (p ? withCrowd(results[i], p) : undefined));
+  if (saved.finished) return renderVoteEnd(rounds, results, mine, crowd, saved, animate, dir);
 
-  const cards = options
-    .map((name, k) => {
-      const b = byName[name] || { base: name, clan: "?", type: "?", ratio: "" };
-      const role = pick.best === name ? "best" : pick.worst === name ? "worst" : "";
-      const icon = role === "best" ? "👑" : role === "worst" ? "💀" : "ABC"[k];
-      const disabled = step === "done" || step === "confirm" || (step === "worst" && role === "best");
-      const bars =
-        step === "done"
-          ? `<div class="bars">
-              <div class="bar"><div class="b" data-w="${pct(results.best[name])}"></div><span>👑 ${pct(results.best[name])}%</span></div>
-              <div class="bar"><div class="w" data-w="${pct(results.worst[name])}"></div><span>💀 ${pct(results.worst[name])}%</span></div>
-            </div>`
-          : "";
-      return `<button class="vote-card glass spot ${role}" data-name="${esc(name)}" ${disabled ? "disabled" : ""}>
-        ${role && step !== "done" ? `<span class="stamp ${role}">${role.toUpperCase()}</span>` : ""}
-        <div class="rank ${b.thumb ? "pic" : ""}" ${b.thumb ? `style="background-image:url('/thumbs/${b.place}.webp')"` : ""}><span>${icon}</span></div>
-        <div class="body">
-          <div class="name">${esc(b.base)}</div>
-          <div class="meta">${logo(b.clan, "xs")}${esc(b.clan)} · ${TYPE_ICONS[b.type] || ""} ${esc(b.type)} · ${esc(ratioBucket(b.ratio)?.label ?? "")}</div>
-          ${bars}
-        </div>
-      </button>`;
-    })
-    .join("");
+  const showing = Math.min(saved.showing ?? 0, 2);
+  const pair = rounds[showing];
+  const r = results[showing];
+  const picked = mine[showing];
 
-  if (step === "done") {
-    const pts = saved.pts;
-    const top = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1])[0]?.[0];
-    const verdict = pts >= 70 ? "In sync with the crowd." : pts >= 40 ? "Split opinions." : "Hot take.";
-    const emoji = `👑${mine.best === top(results.best) ? "🟩" : "🟥"}💀${mine.worst === top(results.worst) ? "🟩" : "🟥"}`;
-    render(
-      `<h2>Today's vote</h2>
-      <p class="sub">${results.total} vote${results.total === 1 ? "" : "s"} · points = % who agree</p>
-      <div class="vote-list done" style="margin-top:20px">${cards}</div>
-      ${resultCard({
-        label: "Vote",
-        score: pts,
-        unit: "points",
-        verdict,
-        lines: [{ emoji }],
-        extra: `<button class="btn" id="refresh" style="margin-bottom:10px">↻ Refresh</button>`,
-      })}`,
-      animate,
-      dir
-    );
-    setTimeout(() => $$(".bar > div").forEach((d) => (d.style.width = `${d.dataset.w}%`)), animate ? 500 : 50);
-    bindResult(`Clandle #${num} · Vote ${pts} pts\n${emoji}\n${SITE}`, { celebrate: pts >= 70, animate });
-    $("#refresh").addEventListener("click", () => {
-      voteCache = null;
-      renderVote(false);
-    });
-    return;
-  }
-
-  const heads = {
-    best: ["Which base is best?", "Pick 1 of 2"],
-    worst: ["Which base is worst?", "Pick 2 of 2"],
-    confirm: ["Lock it in?", "Votes are final"],
+  const card = (name, idx) => {
+    const b = base(name);
+    const pct = roundPct(r, name);
+    const top = picked && pct >= 100 - pct;
+    let cls = idx ? "r" : "l";
+    if (picked) cls += `${name === picked ? " mine" : " other"}${top ? " top" : ""}`;
+    if (justPicked && name === picked) cls += " picked";
+    return `<button class="duel-card glass spot ${cls}" data-name="${esc(name)}" ${picked ? "disabled" : ""}>
+      <div class="shot ${b.thumb ? "pic" : ""}" ${b.thumb ? `style="background-image:url('/thumbs/${b.place}.webp')"` : ""}>
+        ${b.thumb ? "" : `<span>${TYPE_ICONS[b.type] || "🏰"}</span>`}
+        ${picked && name === picked ? `<span class="stamp best">YOUR PICK</span>` : ""}
+      </div>
+      <div class="body">
+        <div class="name">${esc(b.base)}</div>
+        <div class="meta">${logo(b.clan, "xs")}<span>${esc(b.clan)}</span></div>
+        <div class="meta dim">${TYPE_ICONS[b.type] || ""} ${esc(b.type)} · ${esc(ratioBucket(b.ratio)?.label ?? "")}</div>
+        ${
+          picked
+            ? `<div class="pct"><b data-to="${pct}">${justPicked ? 0 : pct}</b>%</div>
+               <div class="bar"><div data-w="${pct}" style="width:${justPicked ? 0 : pct}%"></div></div>`
+            : ""
+        }
+      </div>
+    </button>`;
   };
+
   render(
-    `<h2>${heads[step][0]}</h2>
-    <p class="sub">${heads[step][1]}</p>
-    ${steps([pick.best ? true : undefined, pick.worst ? true : undefined, undefined], { best: 0, worst: 1, confirm: 2 }[step])}
-    <div class="vote-list">${cards}</div>
-    ${
-      step === "confirm"
-        ? `<div class="vote-actions">
-            <button class="btn primary wide" id="submit">Lock in vote</button>
-            <button class="btn wide" id="redo">Start over</button></div>`
+    `<h2>Which base is better?</h2>
+    <p class="sub">Round ${showing + 1} / 3 · side with the crowd</p>
+    ${steps(crowd, showing)}
+    <div class="duel">${card(pair[0], 0)}${card(pair[1], 1)}<div class="vs">VS</div></div>
+    <div class="after">${
+      picked
+        ? `<span class="muted votes">${r.total} vote${r.total === 1 ? "" : "s"}</span>
+           <button class="btn primary" id="next">${showing < 2 ? "Next round" : "See results"} →</button>`
         : ""
-    }`,
+    }</div>`,
     animate,
     dir
   );
 
-  $$(".vote-card:not(:disabled)").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      if (step === "best") saved.best = btn.dataset.name;
-      else saved.worst = btn.dataset.name;
-      save("vote", saved);
+  if (justPicked) {
+    $$(".pct b").forEach((el) => countUp(el, +el.dataset.to, 900, String));
+    setTimeout(() => $$(".bar > div").forEach((d) => (d.style.width = `${d.dataset.w}%`)), 60);
+    const mineCard = $(".duel-card.mine");
+    if (crowd[showing]) setTimeout(() => confettiFrom(mineCard, 60, 0.9), 400);
+  }
+
+  $$("button.duel-card").forEach((btn) =>
+    btn.addEventListener("click", async () => {
+      $$("button.duel-card").forEach((b) => (b.disabled = true));
+      const res = await fetch(voteUrl(), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ round: showing, pick: btn.dataset.name }),
+      }).catch(() => null);
+      const body = await res?.json().catch(() => ({}));
+      if (res?.ok) {
+        voteCache = body;
+        rememberVote(body);
+        return renderVote(false, 0, true);
+      }
+      toast(body?.error || "Something went wrong.");
+      if (res?.status === 409) await loadVotes().catch(() => {});
       renderVote(false);
     })
   );
-  $("#redo")?.addEventListener("click", () => {
-    save("vote", {});
-    renderVote(true);
-  });
-  $("#submit")?.addEventListener("click", async (e) => {
-    e.target.disabled = true;
-    const res = await fetch(`/api/vote?voter=${encodeURIComponent(voterId())}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ best: saved.best, worst: saved.worst }),
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      e.target.disabled = false;
-      return toast(body.error || "Something went wrong.");
+  $("#next")?.addEventListener("click", async () => {
+    const s = load("vote", {});
+    if (showing === 2) {
+      s.finished = true;
+      save("vote", s);
+      return setMode(currentStage());
     }
-    voteCache = body;
-    confetti(innerWidth / 2, innerHeight / 3, 40, 0.8);
-    renderVote(true);
+    s.showing = showing + 1;
+    save("vote", s);
+    await leave(1);
+    renderVote(true, 1);
   });
+}
+
+function renderVoteEnd(rounds, results, mine, crowd, saved, animate, dir) {
+  const recap = rounds.map((pair, i) => {
+    const p = mine[i] || pair[0];
+    const other = pair.find((n) => n !== p);
+    return `<span>${crowd[i] ? "✅" : "❌"} <b>${esc(p)}</b> <span class="muted">over</span> ${esc(other)}</span>
+      <span class="muted">${roundPct(results[i], p)}%</span>`;
+  });
+  const pts = saved.pts ?? 0;
+  const verdict = pts >= 70 ? "In sync with the crowd." : pts >= 40 ? "Split opinions." : "Hot take.";
+  render(
+    resultCard({
+      label: "Vote",
+      score: pts,
+      unit: "points",
+      verdict,
+      lines: [{ emoji: saved.emoji ?? "" }],
+      recap,
+      extra: `<button class="btn" id="refresh">↻ Refresh</button>`,
+    }),
+    animate,
+    dir
+  );
+  bindResult({ animate });
+  $("#refresh").addEventListener("click", async () => {
+    await loadVotes().catch(() => {});
+    renderVote(false);
+  });
+}
+
+// ---------- Results ----------
+
+async function renderResults(animate, dir = 0) {
+  if (!voteCache) render(`<div class="loading"><i></i>Tallying</div>`, false);
+  try {
+    await loadVotes();
+  } catch {
+    /* keep the last saved points */
+  }
+  if (mode !== "results") return;
+
+  const m = membersSummary();
+  const b = basesSummary();
+  const v = voteSummary();
+  const total = Math.round(((100 * m.score) / 3 + (100 * b.score) / 3 + v.pts) / 3);
+  const verdict =
+    total >= 85 ? "Clan legend." : total >= 60 ? "Seasoned raider." : total >= 35 ? "Getting there." : "Fresh recruit.";
+  let n = 0;
+  const spans = (emoji) => [...emoji].map((e) => `<span class="e" style="--n:${n++}">${e}</span>`).join("");
+  const rows = [
+    ["members", `${m.score}/3`, m.emoji],
+    ["bases", `${b.score}/3`, b.emoji],
+    ["vote", `${v.pts} pts`, v.emoji],
+  ]
+    .map(
+      ([g, score, emoji], k) => `<button class="stage-row" data-go="${g}" style="--n:${k}">
+        <span class="ic">${MODE_ICONS[g]}</span><span class="nm">${MODE_NAMES[g]}</span>
+        <span class="em">${spans(emoji)}</span><b>${score}</b></button>`
+    )
+    .join("");
+  const text = [
+    `Clandle #${num} · ${total}/100`,
+    `${MODE_ICONS.members} Members ${m.score}/3 ${m.emoji}`,
+    `${MODE_ICONS.bases} Bases ${b.score}/3`,
+    ...b.lines.map((l) => `${l.emoji} ${l.tail}`),
+    `${MODE_ICONS.vote} Vote ${v.pts} pts ${v.emoji}`,
+    SITE,
+  ].join("\n");
+
+  render(
+    `<div class="result final glass">
+      <div class="k">Day #${num} complete</div>
+      <div class="ring" data-pct="${total}">
+        <svg viewBox="0 0 120 120"><circle class="track" cx="60" cy="60" r="52" pathLength="100"/>
+          <circle class="fill" cx="60" cy="60" r="52" pathLength="100"/></svg>
+        <div class="val"><b data-count="${total}">0</b><small>of 100</small></div>
+      </div>
+      <div class="verdict">${verdict}</div>
+      <div class="stages">${rows}</div>
+      <div class="actions"><button class="btn primary wide" id="share">Share result</button></div>
+      <div class="next">Next puzzle in<b id="countdown">${untilReset()}</b></div>
+    </div>`,
+    animate,
+    dir
+  );
+  bindResult({ celebrate: total >= 60, animate });
+  $("#share").addEventListener("click", () => share(text));
+  tick = setInterval(() => {
+    const el = document.getElementById("countdown");
+    if (el) el.textContent = untilReset();
+  }, 1000);
 }
 
 const summaries = { members: membersSummary, bases: basesSummary, vote: voteSummary };
@@ -735,6 +871,7 @@ render(`<div class="loading"><i></i>Loading</div>`, false);
 try {
   data = await (await fetch("/api/data")).json();
   await sleep(350);
+  if (!canOpen(mode)) mode = currentStage();
   setMode(mode, true);
 } catch {
   render(`<div class="loading">Couldn't load. Refresh to retry.</div>`, false);
