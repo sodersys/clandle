@@ -1,0 +1,118 @@
+:root {
+  --bg: #0f1115;
+  --panel: #181b22;
+  --line: #2a2f3a;
+  --text: #e8eaef;
+  --muted: #8b93a3;
+  --green: #16a34a;
+  --yellow: #ca8a04;
+  --red: #b91c1c;
+  --accent: #3b82f6;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+}
+
+header, main, footer { width: 100%; max-width: 640px; padding: 0 16px; }
+header { text-align: center; padding-top: 24px; }
+h1 { margin: 0 0 12px; font-size: 32px; letter-spacing: 1px; }
+h1 span { color: var(--muted); font-size: 18px; font-weight: normal; }
+h2 { font-size: 20px; margin: 20px 0 8px; text-align: center; }
+footer { text-align: center; font-size: 13px; padding: 32px 16px; margin-top: auto; }
+.muted { color: var(--muted); }
+.center { text-align: center; }
+
+nav { display: flex; gap: 8px; justify-content: center; }
+nav button { flex: 1; max-width: 160px; }
+nav button.active { background: var(--accent); border-color: var(--accent); }
+
+button, select, input {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+button { cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--muted); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--green); border-color: var(--green); font-weight: 600; }
+
+.pips { display: flex; gap: 6px; justify-content: center; margin: 12px 0; }
+.pip { width: 12px; height: 12px; border-radius: 50%; background: var(--line); }
+.pip.win { background: var(--green); }
+.pip.lose { background: var(--red); }
+.pip.now { outline: 2px solid var(--muted); }
+
+.pair { display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: stretch; }
+.vs { align-self: center; color: var(--muted); font-weight: 600; }
+.card {
+  background: var(--panel);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 18px 14px;
+  text-align: center;
+}
+button.card { width: 100%; }
+.card .name { font-size: 18px; font-weight: 600; }
+.card .sub { color: var(--muted); font-size: 14px; margin-top: 6px; }
+.card .count { font-size: 22px; font-weight: 700; margin-top: 8px; }
+.card.right { border-color: var(--green); }
+.card.wrong { border-color: var(--red); }
+.card a { color: inherit; }
+
+.actions { display: flex; gap: 8px; justify-content: center; margin: 16px 0; flex-wrap: wrap; }
+
+.target { font-size: 26px; font-weight: 700; text-align: center; margin: 8px 0 4px; }
+
+form.guess { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 12px 0; }
+form.guess .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+table.guesses { width: 100%; border-collapse: separate; border-spacing: 4px; table-layout: fixed; }
+table.guesses th { font-size: 12px; color: var(--muted); font-weight: normal; }
+table.guesses td {
+  padding: 8px 6px;
+  text-align: center;
+  border-radius: 6px;
+  font-size: 14px;
+  word-wrap: break-word;
+}
+td.g { background: var(--green); }
+td.y { background: var(--yellow); }
+td.r { background: var(--red); }
+
+.answer { background: var(--panel); border-radius: 10px; padding: 12px; text-align: center; margin: 12px 0; }
+
+.vote-card { background: var(--panel); border: 2px solid var(--line); border-radius: 12px; padding: 14px; margin: 10px 0; }
+.vote-card .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.vote-card .picks { display: flex; gap: 6px; }
+.vote-card .picks button { padding: 6px 12px; font-size: 14px; }
+.picks button.best { background: var(--green); border-color: var(--green); }
+.picks button.worst { background: var(--red); border-color: var(--red); }
+.bar { height: 8px; border-radius: 4px; background: var(--line); margin-top: 6px; overflow: hidden; }
+.bar div { height: 100%; }
+.bar .b { background: var(--green); }
+.bar .w { background: var(--red); }
+.bar-label { font-size: 13px; color: var(--muted); margin-top: 8px; display: flex; justify-content: space-between; }
+
+.score { font-size: 28px; font-weight: 700; text-align: center; margin: 12px 0 0; }
+.toast {
+  position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+  background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 8px; font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .pair { grid-template-columns: 1fr; }
+  .vs { justify-self: center; }
+}
