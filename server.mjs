@@ -13,6 +13,20 @@ const root = dirname(fileURLToPath(import.meta.url));
 const PORT = +process.env.PORT || 8030;
 const DATA_DIR = process.env.DATA_DIR || join(root, "state");
 const PUBLIC = join(root, "public");
+
+// Changes whenever any file under public/ changes; used to version asset URLs.
+const BUILD = (() => {
+  const h = createHash("sha1");
+  const walk = (dir) => {
+    for (const f of readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+      const p = join(dir, f.name);
+      if (f.isDirectory()) walk(p);
+      else h.update(f.name).update(readFileSync(p));
+    }
+  };
+  walk(PUBLIC);
+  return h.digest("hex").slice(0, 10);
+})();
 const REFRESH_MS = 6 * 3600 * 1000;
 const ASSET_REFRESH_MS = 7 * 24 * 3600 * 1000;
 const MAX_VOTES_PER_IP = 5;
@@ -318,13 +332,20 @@ async function handle(req, res) {
   const file = normalize(join(PUBLIC, path === "/" ? "index.html" : path));
   if (!file.startsWith(PUBLIC)) return send(res, 404, "Not found.", "text/plain");
   try {
-    const data = await readFile(file);
-    const type = MIME[extname(file)] || "application/octet-stream";
-    if (extname(file) === ".woff2") {
-      res.writeHead(200, { "Content-Type": type, "Cache-Control": "public, max-age=31536000, immutable" });
-      return res.end(data);
+    let data = await readFile(file);
+    const ext = extname(file);
+    const type = MIME[ext] || "application/octet-stream";
+    // Cloudflare holds JS/CSS for hours, so every local .js/.css reference gets
+    // ?v=<build> and versioned files are cached forever. HTML is never cached.
+    if (ext === ".html" || ext === ".js") {
+      data = data.toString("utf8").replace(/(["'])(\.?\/[\w./-]+?\.(?:js|css))\1/g, `$1$2?v=${BUILD}$1`);
     }
-    send(res, 200, data, type);
+    const versioned = url.searchParams.get("v") === BUILD || ext === ".woff2";
+    res.writeHead(200, {
+      "Content-Type": type,
+      "Cache-Control": ext === ".html" ? "no-cache" : versioned ? "public, max-age=31536000, immutable" : "public, max-age=300",
+    });
+    res.end(data);
   } catch {
     send(res, 404, "Not found.", "text/plain");
   }
