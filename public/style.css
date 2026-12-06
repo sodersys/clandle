@@ -1007,7 +1007,7 @@ button.vote-card:hover:not(:disabled) {
 }
 .target .scan::after { z-index: 1; }
 
-.hints { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: -8px 0 20px; }
+.hints { display: grid; grid-template-columns: 1fr; gap: 10px; margin: -8px 0 20px; }
 .hint {
   display: flex;
   flex-direction: column;

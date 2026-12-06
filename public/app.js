@@ -391,7 +391,6 @@ function renderBases(animate, dir = 0, fresh = false) {
       ? `<div class="hint open"><span>${label}</span><b>${value}</b></div>`
       : `<div class="hint"><span>${label}</span><b>🔒 ${unlock - guesses.length} more</b></div>`;
   const hints = [
-    hint(2, "Class", `Class ${esc(t.cls)}`),
     hint(4, "Clan starts with", esc(t.clan.replace(/^the\s+/i, "")[0].toUpperCase())),
   ].join("");
   const form = finished
