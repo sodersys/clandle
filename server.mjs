@@ -247,6 +247,42 @@ function voteState(key, voter) {
   };
 }
 
+// ---------- daily stats ----------
+
+const pctOf = (r, name) => (r.total ? (100 * (r.counts[name] || 0)) / r.total : 0);
+const totalScore = (m, b, v) => Math.round(((100 * m) / 3 + (100 * b) / 3 + v) / 3);
+
+// Everyone who finished today. Vote points are worked out from the live tally,
+// the same way the client does, so they move as more people vote.
+function dayStats(key, me) {
+  const results = tally(key);
+  const players = [];
+  let mine = null;
+  for (const [id, rec] of Object.entries(votes[key]?.voters || {})) {
+    if (!rec.score || !rec.picks?.every(Boolean)) continue;
+    const vote = Math.round(rec.picks.reduce((a, p, i) => a + pctOf(results[i], p), 0) / 3);
+    const p = { members: rec.score.members, bases: rec.score.bases, vote };
+    p.total = totalScore(p.members, p.bases, p.vote);
+    players.push(p);
+    if (id === me) mine = p;
+  }
+  const n = players.length;
+  const avg = (k) => (n ? Math.round((10 * players.reduce((a, p) => a + p[k], 0)) / n) / 10 : 0);
+  const spread = (k, size) => {
+    const out = Array(size).fill(0);
+    for (const p of players) out[Math.min(size - 1, k === "total" || k === "vote" ? Math.floor(p[k] / 10) : p[k])]++;
+    return out;
+  };
+  return {
+    players: n,
+    avg: { members: avg("members"), bases: avg("bases"), vote: avg("vote"), total: avg("total") },
+    spread: { members: spread("members", 4), bases: spread("bases", 4), vote: spread("vote", 10), total: spread("total", 10) },
+    mine,
+    // Share of other players you scored above.
+    beat: mine && n > 1 ? Math.round((100 * players.filter((p) => p.total < mine.total).length) / (n - 1)) : null,
+  };
+}
+
 // ---------- http ----------
 
 const MIME = {
@@ -337,6 +373,32 @@ async function handle(req, res) {
       rec.picks[round] = pick;
       votesDirty = true;
       return send(res, 200, voteState(key, v));
+    }
+  }
+
+  if (path === "/api/stats") {
+    const key = todayKey();
+    const voter = String(url.searchParams.get("voter") || "").slice(0, 64);
+    if (!voter) return send(res, 400, { error: "No voter." });
+    const v = hashed(voter);
+
+    if (req.method === "GET") return send(res, 200, dayStats(key, v));
+
+    if (req.method === "POST") {
+      let body;
+      try {
+        body = JSON.parse(await readBody(req));
+      } catch {
+        return send(res, 400, { error: "Bad request." });
+      }
+      const ok = (x) => Number.isInteger(x) && x >= 0 && x <= 3;
+      if (!ok(body?.members) || !ok(body?.bases)) return send(res, 400, { error: "Bad score." });
+      // Only players who finished the vote count; that also applies the per-IP cap.
+      const rec = votes[key]?.voters[v];
+      if (!rec?.picks?.every(Boolean)) return send(res, 409, { error: "Vote first." });
+      rec.score ??= { members: body.members, bases: body.bases }; // first report sticks
+      votesDirty = true;
+      return send(res, 200, dayStats(key, v));
     }
   }
 

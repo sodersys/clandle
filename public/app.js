@@ -817,7 +817,7 @@ async function renderResults(animate, dir = 0) {
   const v = voteSummary();
   const total = Math.round(((100 * m.score) / 3 + (100 * b.score) / 3 + v.pts) / 3);
   const verdict =
-    total >= 85 ? "Clan legend." : total >= 60 ? "Seasoned raider." : total >= 35 ? "Getting there." : "Fresh recruit.";
+    total >= 85 ? "Pedophile." : total >= 60 ? "Dumb Pedophile." : total >= 35 ? "Nigger." : "Retard.";
   let n = 0;
   const spans = (emoji) => [...emoji].map((e) => `<span class="e" style="--n:${n++}">${e}</span>`).join("");
   const rows = [
